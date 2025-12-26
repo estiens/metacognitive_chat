@@ -1,0 +1,78 @@
+# Ignore bundler config.
+/.bundle
+
+# Ignore all logfiles and tempfiles.
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+
+# Ignore pidfiles, but keep the directory.
+/tmp/pids/*
+!/tmp/pids/
+!/tmp/pids/.keep
+
+# Ignore storage (local Active Storage files).
+/storage/*
+!/storage/.keep
+
+# Ignore master key for decrypting credentials and more.
+/config/master.key
+/config/credentials/*.key
+
+# Ignore database configuration
+/config/database.yml
+
+# Ignore environment files
+.env
+.env.*
+!.env.example
+
+# Ignore node_modules
+/node_modules
+
+# Ignore yarn files
+/yarn-error.log
+yarn-debug.log*
+.yarn-integrity
+
+# Ignore assets
+/public/assets
+/public/packs
+/public/packs-test
+
+# Ignore coverage reports
+/coverage
+
+# Ignore IDE/editor files
+.idea/
+*.swp
+*.swo
+*~
+.vscode/
+*.code-workspace
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
+
+# Ignore vendor bundle (gems should be installed to system)
+/vendor/bundle
+
+# Ignore byebug/debugger history
+.byebug_history
+.irb_history
+.pry_history
+
+# Ignore Spring files
+/tmp/spring/
+spring/*.pid
+
+# Ignore VCR cassettes with sensitive data (optional - remove if you want to commit cassettes)
+# /spec/cassettes
+
+# Ignore RSpec failure tracking
+/spec/examples.txt
+
+# Ignore Sidekiq dump files
+dump.rdb

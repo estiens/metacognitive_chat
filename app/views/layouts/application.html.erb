@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MetaCognitive Chat</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="turbo-cache-control" content="no-preview">
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <%= javascript_importmap_tags %>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <%= yield %>
+</body>
+</html>

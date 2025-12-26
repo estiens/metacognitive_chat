@@ -1,0 +1,82 @@
+<div class="flex h-screen" 
+     data-controller="chat" 
+     data-chat-conversation-id-value="<%= @conversation.id %>">
+  <!-- Main Chat Area -->
+  <div class="flex-1 flex flex-col">
+    <!-- Header -->
+    <div class="bg-white border-b px-6 py-4 flex justify-between items-center">
+      <div>
+        <%= link_to "← Back", conversations_path, class: "text-gray-500 hover:text-gray-700" %>
+        <h1 class="text-xl font-semibold text-gray-800 mt-1"><%= @conversation.title %></h1>
+        <p class="text-sm text-gray-500">
+          Turn <%= @conversation.turn_count %>
+          <% if @conversation.director_interval > 0 %>
+            · Director every <%= @conversation.director_interval %> turns
+          <% end %>
+        </p>
+      </div>
+      <button data-action="click->chat#toggleDirectorPanel" 
+              class="text-sm px-3 py-1 rounded border border-gray-300 hover:bg-gray-50">
+        <span data-chat-target="toggleText">Show Director</span>
+      </button>
+    </div>
+
+    <!-- Messages -->
+    <div class="flex-1 overflow-y-auto p-6 space-y-4" 
+         id="messages" 
+         data-chat-target="messages">
+      <turbo-frame id="messages_list">
+        <% @messages.each do |message| %>
+          <%= render partial: "messages/message", locals: { message: message } %>
+        <% end %>
+      </turbo-frame>
+      
+      <% if @conversation.waiting_for_director? %>
+        <div class="flex items-center gap-2 text-yellow-600 text-sm" id="director-status">
+          <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+          Director processing context...
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Input -->
+    <div class="bg-white border-t p-4">
+      <%= form_with url: conversation_messages_path(@conversation), 
+                    method: :post,
+                    data: { 
+                      chat_target: "form",
+                      action: "submit->chat#sendMessage"
+                    },
+                    class: "flex gap-3" do |f| %>
+        <%= f.text_field :content, 
+            placeholder: "Type your message...",
+            autocomplete: "off",
+            data: { chat_target: "input" },
+            class: "flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:border-blue-500",
+            disabled: @conversation.waiting_for_director? %>
+        <%= f.submit "Send", 
+            class: "bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 cursor-pointer",
+            disabled: @conversation.waiting_for_director?,
+            data: { chat_target: "submit" } %>
+      <% end %>
+    </div>
+  </div>
+
+  <!-- Director Panel (hidden by default) -->
+  <div class="w-80 bg-gray-50 border-l hidden" 
+       data-chat-target="directorPanel"
+       data-controller="director-panel"
+       data-director-panel-conversation-id-value="<%= @conversation.id %>">
+    <div class="p-4 border-b bg-white">
+      <h2 class="font-semibold text-gray-800">Director Activity</h2>
+      <p class="text-xs text-gray-500">Meta-loop context management</p>
+    </div>
+    
+    <turbo-frame id="director_panel" src="<%= conversation_context_path(@conversation) %>" loading="lazy">
+      <div class="p-4 text-gray-500 text-sm">Loading...</div>
+    </turbo-frame>
+  </div>
+</div>

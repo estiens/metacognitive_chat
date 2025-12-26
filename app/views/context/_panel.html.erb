@@ -1,0 +1,88 @@
+<div class="p-4 space-y-4">
+  <!-- Status -->
+  <div class="bg-white rounded-lg p-3 shadow-sm">
+    <div class="flex justify-between items-center mb-2">
+      <span class="text-xs font-medium text-gray-500 uppercase">Status</span>
+      <% if conversation.waiting_for_director? %>
+        <span class="text-xs text-yellow-600 flex items-center gap-1">
+          <svg class="animate-spin h-3 w-3" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+          </svg>
+          Processing
+        </span>
+      <% else %>
+        <span class="text-xs text-green-600">Ready</span>
+      <% end %>
+    </div>
+    
+    <div class="text-sm text-gray-700">
+      <p>Turn: <strong><%= conversation.turn_count %></strong></p>
+      <p>Next director: <strong>Turn <%= next_director_turn(conversation) %></strong></p>
+      <p>Snapshots: <strong><%= snapshots.count %></strong></p>
+    </div>
+    
+    <% unless conversation.waiting_for_director? %>
+      <%= button_to "Trigger Director Now", 
+          conversation_context_trigger_director_path(conversation),
+          method: :post,
+          class: "mt-3 w-full text-xs bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded",
+          data: { turbo_frame: "director_panel" } %>
+    <% end %>
+  </div>
+
+  <!-- Current Context Preamble -->
+  <% if conversation.current_context_preamble.present? %>
+    <div class="bg-white rounded-lg p-3 shadow-sm">
+      <span class="text-xs font-medium text-gray-500 uppercase">Current Context</span>
+      <div class="mt-2 text-xs text-gray-600 max-h-48 overflow-y-auto">
+        <pre class="whitespace-pre-wrap font-sans"><%= truncate(conversation.current_context_preamble, length: 500) %></pre>
+      </div>
+    </div>
+  <% end %>
+
+  <!-- Snapshot History -->
+  <div class="space-y-2">
+    <span class="text-xs font-medium text-gray-500 uppercase">History</span>
+    
+    <% snapshots.each do |snapshot| %>
+      <div class="bg-white rounded-lg p-3 shadow-sm">
+        <div class="flex justify-between items-start mb-1">
+          <span class="text-xs font-medium <%= snapshot_status_color(snapshot) %>">
+            <%= snapshot.status.titleize %>
+          </span>
+          <span class="text-xs text-gray-400">
+            <%= time_ago_in_words(snapshot.created_at) %> ago
+          </span>
+        </div>
+        
+        <% if snapshot.completed? && snapshot.content.present? %>
+          <div class="text-xs text-gray-600 mt-1">
+            <%= truncate(snapshot.content, length: 150) %>
+          </div>
+        <% end %>
+        
+        <% if snapshot.metadata.present? %>
+          <div class="text-xs text-gray-400 mt-1">
+            <% if snapshot.metadata["messages_compressed"] %>
+              Compressed <%= snapshot.metadata["messages_compressed"] %> messages
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+    
+    <% if snapshots.empty? %>
+      <p class="text-xs text-gray-400 italic">No director passes yet</p>
+    <% end %>
+  </div>
+</div>
+
+<% if triggered %>
+  <script>
+    setTimeout(() => {
+      const frame = document.getElementById("director_panel");
+      if (frame) frame.reload();
+    }, 3000);
+  </script>
+<% end %>

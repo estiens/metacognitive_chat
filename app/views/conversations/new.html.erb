@@ -1,0 +1,25 @@
+<div class="max-w-lg mx-auto p-6">
+  <h1 class="text-2xl font-bold text-gray-800 mb-6">New Conversation</h1>
+
+  <%= form_with model: @conversation, class: "space-y-4" do |f| %>
+    <div>
+      <%= f.label :title, class: "block text-sm font-medium text-gray-700" %>
+      <%= f.text_field :title, 
+          class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border",
+          placeholder: "My Chat" %>
+    </div>
+
+    <div>
+      <%= f.label :system_prompt, "System Prompt (optional)", class: "block text-sm font-medium text-gray-700" %>
+      <%= f.text_area :system_prompt, 
+          rows: 3,
+          class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border",
+          placeholder: "You are a helpful assistant..." %>
+    </div>
+
+    <div class="flex gap-3">
+      <%= f.submit "Create", class: "bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 cursor-pointer" %>
+      <%= link_to "Cancel", conversations_path, class: "px-4 py-2 text-gray-600 hover:text-gray-800" %>
+    </div>
+  <% end %>
+</div>

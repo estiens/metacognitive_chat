@@ -1,0 +1,36 @@
+<div class="max-w-4xl mx-auto p-6">
+  <div class="flex justify-between items-center mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Conversations</h1>
+    <%= link_to "New Chat", new_conversation_path, 
+        class: "bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700" %>
+  </div>
+
+  <div class="space-y-3">
+    <% @conversations.each do |conversation| %>
+      <%= link_to conversation_path(conversation), 
+          class: "block bg-white rounded-lg shadow p-4 hover:shadow-md transition",
+          data: { turbo_frame: "_top" } do %>
+        <div class="flex justify-between items-start">
+          <div>
+            <h2 class="font-semibold text-gray-800"><%= conversation.title %></h2>
+            <p class="text-sm text-gray-500">
+              <%= conversation.turn_count %> turns
+              <% if conversation.waiting_for_director? %>
+                <span class="ml-2 text-yellow-600">● Processing...</span>
+              <% end %>
+            </p>
+          </div>
+          <span class="text-xs text-gray-400">
+            <%= time_ago_in_words(conversation.updated_at) %> ago
+          </span>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if @conversations.empty? %>
+      <div class="text-center py-12 text-gray-500">
+        No conversations yet. Start a new chat!
+      </div>
+    <% end %>
+  </div>
+</div>

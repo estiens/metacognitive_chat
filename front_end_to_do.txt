@@ -1,0 +1,324 @@
+1. Overview
+
+This document outlines the frontend implementation for the MetaCognitive Chat application using Ruby on Rails with Hotwire (Turbo + Stimulus) for a Turbo Native mobile app.
+
+2. Core Technologies
+
+•
+Backend: Ruby on Rails
+
+•
+Frontend: Hotwire (Turbo Drive, Turbo Frames, Turbo Streams)
+
+•
+Real-time: ActionCable (over Redis)
+
+•
+Styling: Tailwind CSS
+
+•
+Native Wrapper: Turbo iOS / Turbo Android
+
+3. Screens & Views
+
+3.1. Conversation List
+
+•
+URL: /
+
+•
+Controller: ConversationsController#index
+
+•
+View: app/views/conversations/index.html.erb
+
+•
+Functionality:
+
+•
+Display a list of all conversations (Conversation.all).
+
+•
+Each item should link to conversation_path(conversation).
+
+•
+Include a "New Chat" button linking to new_conversation_path.
+
+
+
+3.2. Chat View
+
+•
+URL: /conversations/:id
+
+•
+Controller: ConversationsController#show
+
+•
+View: app/views/conversations/show.html.erb
+
+•
+Key Components:
+
+Component
+Partial
+Purpose
+Message List
+messages/_list
+Renders all messages in a turbo-frame
+Message Form
+messages/_form
+Form for sending new messages
+Director Panel
+context/_panel
+Lazy-loaded panel for meta-loop info
+Status Bar
+conversations/_status
+Displays turn count, director status
+
+
+
+
+•
+Streaming with ActionCable:
+
+•
+The ChatController (Stimulus) subscribes to ChatChannel.
+
+•
+New message placeholders are created with a unique ID.
+
+•
+Incoming chunk events append content to the placeholder.
+
+•
+complete event finalizes the message.
+
+
+
+3.3. Settings Modal
+
+•
+URL: /conversations/:id/settings
+
+•
+Controller: ConversationsController#settings
+
+•
+View: app/views/conversations/settings.html.erb
+
+•
+Functionality:
+
+•
+Render as a modal (use data-turbo-frame="modal").
+
+•
+Form to update Conversation#settings:
+
+•
+Director interval (number input)
+
+•
+Actor/Director model selection (dropdown)
+
+•
+Sampling parameters (sliders for temperature, etc.)
+
+
+
+
+
+3.4. Edit Message View
+
+•
+URL: /messages/:id/edit
+
+•
+Controller: MessagesController#edit
+
+•
+View: app/views/messages/edit.html.erb
+
+•
+Functionality:
+
+•
+Render in a modal.
+
+•
+Form to update Message#content.
+
+•
+Checkbox for regenerate option.
+
+
+
+4. Stimulus Controllers
+
+4.1. chat_controller.js
+
+•
+Connects to: Chat view container
+
+•
+Responsibilities:
+
+•
+Subscribe to ChatChannel.
+
+•
+Handle incoming ActionCable messages (chunk, complete, director_started, etc.).
+
+•
+Auto-scroll message list to bottom.
+
+•
+Disable/enable message form while processing.
+
+
+
+4.2. director_panel_controller.js
+
+•
+Connects to: Director panel container
+
+•
+Responsibilities:
+
+•
+Toggle visibility of the panel.
+
+•
+Periodically poll for status updates (/conversations/:id/status).
+
+•
+Manually trigger director via POST /conversations/:id/context/trigger.
+
+
+
+4.3. form_controller.js
+
+•
+Connects to: Message form
+
+•
+Responsibilities:
+
+•
+Clear input after successful submission.
+
+•
+Handle form submission via Turbo Streams.
+
+
+
+5. Turbo Native Integration
+
+5.1. Path Configuration
+
+Create PathConfiguration.json to define native navigation behavior:
+
+JSON
+
+
+{
+  "rules": [
+    { "patterns": ["/conversations/\\d+"], "properties": { "context": "default" } },
+    { "patterns": ["/conversations/\\d+/settings"], "properties": { "context": "modal" } },
+    { "patterns": ["/messages/\\d+/edit"], "properties": { "context": "modal" } }
+  ]
+}
+
+
+5.2. Native Bridge (Optional)
+
+For advanced features like native alerts or haptics, a native bridge can be used:
+
+JavaScript
+
+
+// Stimulus controller
+if (window.nativeApp) {
+  window.nativeApp.postMessage("hapticFeedback", { type: "success" });
+}
+
+
+5.3. AppDelegate / MainActivity
+
+Standard Turbo Native setup:
+
+Swift
+
+
+// iOS - SceneDelegate.swift
+let pathConfiguration = PathConfiguration(sources: [.server(url.appendingPathComponent("/configurations/ios_v1.json"))])
+navigationController.pathConfiguration = pathConfiguration
+
+
+6. ActionCable Events
+
+Event
+Data
+Frontend Action
+chunk
+{ message_id, content }
+Append content to message bubble
+complete
+{ message_id, full_content }
+Finalize message, re-enable form
+director_started
+{}
+Show "Director is running..." indicator
+director_completed
+{ snapshot_id }
+Hide indicator, refresh context panel
+circuit_breaker_tripped
+{ reason }
+Show error, block input
+
+
+
+
+7. Implementation Checklist
+
+
+
+
+Create conversations/settings.html.erb view with form.
+
+
+
+
+Create messages/edit.html.erb view with form.
+
+
+
+
+Implement ConversationsController#settings and MessagesController#edit.
+
+
+
+
+Verify all forms submit correctly via Turbo Streams.
+
+
+
+
+Test ActionCable streaming in a simulator/device.
+
+
+
+
+Add pull-to-refresh support to the chat view.
+
+
+
+
+Configure PathConfiguration.json.
+
+
+
+
+Set up basic Turbo iOS/Android project.
+

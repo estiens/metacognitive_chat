@@ -1,0 +1,8 @@
+<div class="flex <%= message.role == 'user' ? 'justify-end' : 'justify-start' %>" id="message_<%= message.id %>">
+  <div class="max-w-2xl rounded-lg px-4 py-3 <%= message.role == 'user' ? 'bg-blue-600 text-white' : 'bg-white shadow' %>">
+    <div class="text-sm whitespace-pre-wrap" id="message_<%= message.id %>_content"><%= message.content %></div>
+    <div class="text-xs mt-1 <%= message.role == 'user' ? 'text-blue-200' : 'text-gray-400' %>">
+      <%= message.created_at.strftime("%H:%M") %>
+    </div>
+  </div>
+</div>
