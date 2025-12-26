@@ -228,25 +228,23 @@ class MemoryManager < PrimitiveService
   end
 
   def summarize(content, length: :short)
-    # Use LLM to summarize
-    client = OpenRouter::Client.new
-
     prompt = case length
              when :short then 'Summarize in 1-2 sentences:'
              when :medium then 'Summarize in a short paragraph:'
              else 'Summarize concisely:'
              end
 
-    response = client.complete(
+    llm_client.complete(
       [{ role: 'user', content: "#{prompt}\n\n#{content}" }],
-      model: 'anthropic/claude-3-haiku',
       max_tokens: 500
     )
-
-    response.content
   rescue StandardError => e
     Rails.logger.error("[MemoryManager] Summarization failed: #{e.message}")
     content.to_s.truncate(500) # Fallback to truncation
+  end
+
+  def llm_client
+    @llm_client ||= LlmClient.new(preset: :fast)
   end
 
   def format_for_context(memories, max_tokens)

@@ -148,21 +148,16 @@ class ParallelConversationService < PrimitiveService
   end
 
   def get_model_response(context, model_config)
-    client = OpenRouter::Client.new
-
     sampling = build_sampling_params(model_config)
+    client = LlmClient.new(model: model_config[:id])
 
-    response = client.complete(
-      context,
-      model: model_config[:id],
-      **sampling
-    )
+    content = client.complete(context, **sampling)
 
     {
       model_id: model_config[:id],
       role: model_config[:role],
       label: model_config[:label],
-      content: response.content
+      content: content
     }
   rescue StandardError => e
     {
@@ -175,18 +170,11 @@ class ParallelConversationService < PrimitiveService
   end
 
   def stream_model_response(context, model_config, message)
-    client = OpenRouter::Client.new
     sampling = build_sampling_params(model_config)
-    full_content = ''
+    client = LlmClient.new(model: model_config[:id])
 
-    client.stream_complete(
-      context,
-      model: model_config[:id],
-      **sampling
-    ) do |chunk|
+    full_content = client.stream(context, **sampling) do |chunk|
       if chunk.content
-        full_content += chunk.content
-
         # Broadcast chunk with model identifier
         if block_given?
           yield({

@@ -55,7 +55,7 @@ RSpec.describe 'Api::V1::Messages', type: :request do
         post "/api/v1/conversations/#{conversation.id}/messages", params: { content: 'Hello' }
 
         expect(response).to have_http_status(:accepted)
-        expect(json_response['error']).to eq('Waiting for context processing')
+        expect(json_response['error']).to eq('Waiting for director analysis')
         expect(json_response['waiting']).to be(true)
         expect(json_response['retry_after']).to eq(2)
       end
@@ -80,15 +80,15 @@ RSpec.describe 'Api::V1::Messages', type: :request do
       let(:assistant_message) { create(:message, conversation: conversation, role: 'assistant', content: 'Hi there!') }
 
       before do
-        # Stub the ActorService to return a successful result
-        actor_result = {
+        # Stub the ActorService to return a successful ServiceResult
+        actor_result = ServiceResult.success(
           user_message: user_message,
           assistant_message: assistant_message,
           response: 'Hi there!',
           turn_count: 2,
           director_triggered: false,
           adjuncts_triggered: []
-        }
+        )
         allow_any_instance_of(ActorService).to receive(:chat).and_return(actor_result)
       end
 

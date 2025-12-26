@@ -56,37 +56,34 @@ class ToolCoordinatorService
 
     return nil if available_tools.empty?
 
-    client = OpenRouter::Client.new
-    response = client.complete(
-      [
-        {
-          role: 'user',
-          content: <<~PROMPT
-            You are a tool coordinator. Given a natural language request, identify which tools to call and with what parameters.
+    prompt = <<~PROMPT
+      You are a tool coordinator. Given a natural language request, identify which tools to call and with what parameters.
 
-            Available tools:
-            #{available_tools.map { |t| "- #{t[:name]}: #{t[:description]}" }.join("\n")}
+      Available tools:
+      #{available_tools.map { |t| "- #{t[:name]}: #{t[:description]}" }.join("\n")}
 
-            Request: "#{request}"
+      Request: "#{request}"
 
-            Respond with a JSON array of tool calls:
-            [{"tool": "tool_name", "parameters": {...}}, ...]
+      Respond with a JSON array of tool calls:
+      [{"tool": "tool_name", "parameters": {...}}, ...]
 
-            If no tools match, respond with an empty array: []
-          PROMPT
-        }
-      ],
-      model: COORDINATOR_MODEL,
-      max_tokens: 1000,
-      temperature: 0.1,
-      response_format: { type: 'json_object' }
-    )
+      If no tools match, respond with an empty array: []
+    PROMPT
+
+    schema = {
+      tools: { type: 'array', items: { type: 'object' } }
+    }
 
     begin
-      parsed = JSON.parse(response.content)
-      # Handle both array and object with "tools" key
-      parsed.is_a?(Array) ? parsed : (parsed['tools'] || [])
-    rescue JSON::ParserError
+      result = llm_client.complete_json(
+        [{ role: 'user', content: prompt }],
+        schema: schema,
+        schema_name: 'tool_plan',
+        max_tokens: 1000,
+        temperature: 0.1
+      )
+      result['tools'] || []
+    rescue StandardError
       nil
     end
   end
@@ -139,30 +136,23 @@ class ToolCoordinatorService
       end
     end.join("\n")
 
-    client = OpenRouter::Client.new
-    response = client.complete(
-      [
-        {
-          role: 'user',
-          content: <<~PROMPT
-            You are helping translate tool results into natural language.
+    prompt = <<~PROMPT
+      You are helping translate tool results into natural language.
 
-            Original request: "#{original_request}"
+      Original request: "#{original_request}"
 
-            Tool results:
-            #{results_summary}
+      Tool results:
+      #{results_summary}
 
-            Provide a brief, natural language summary of what happened.
-            If there were failures, explain gracefully.
-            Keep it conversational and concise.
-          PROMPT
-        }
-      ],
-      model: COORDINATOR_MODEL,
-      max_tokens: 500,
-      temperature: 0.7
-    )
+      Provide a brief, natural language summary of what happened.
+      If there were failures, explain gracefully.
+      Keep it conversational and concise.
+    PROMPT
 
-    response.content
+    llm_client.complete([{ role: 'user', content: prompt }], max_tokens: 500, temperature: 0.7)
+  end
+
+  def llm_client
+    @llm_client ||= LlmClient.new(model: COORDINATOR_MODEL)
   end
 end

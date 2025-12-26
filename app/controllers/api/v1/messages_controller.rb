@@ -17,20 +17,20 @@ module Api
         actor = ActorService.new(@conversation)
         result = actor.chat(params[:content])
 
-        if result[:error] || result[:blocked] || result[:waiting]
+        if result.failure?
           render json: {
-            error: result[:error] || 'Request blocked',
-            waiting: result[:waiting],
-            blocked: result[:blocked],
-            status: result[:status],
+            error: result.error || 'Request blocked',
+            waiting: result.metadata[:waiting],
+            blocked: result.metadata[:blocked],
+            status: result.metadata[:status],
             retry_after: 2 # seconds
           }, status: :accepted
         else
           render json: {
-            user_message: message_json(result[:user_message]),
-            assistant_message: message_json(result[:assistant_message]),
-            turn_count: result[:turn_count],
-            director_triggered: result[:director_triggered]
+            user_message: message_json(result.value[:user_message]),
+            assistant_message: message_json(result.value[:assistant_message]),
+            turn_count: result.value[:turn_count],
+            director_triggered: result.value[:director_triggered]
           }, status: :created
         end
       end

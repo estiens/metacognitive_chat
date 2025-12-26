@@ -8,7 +8,7 @@
 #
 # Observers can use tools (silent workers) to do external work.
 #
-# Types:
+# Types are defined in config/adjunct_types.yml:
 #   - archivist: Extracts facts, decisions, entities for long-term memory
 #   - analyst: Tracks sentiment, topics, patterns
 #   - tagger: Generates tags/categories
@@ -48,156 +48,17 @@ class Adjunct < ApplicationRecord
     end
   end
 
-  # Preset types with default prompts, schemas, and behavior
-  TYPES = {
-    # --- Observers (non-blocking, fire-and-forget) ---
-    archivist: {
-      behavior: :observer,
-      tools: [:store_to_vector_db],
-      prompt: <<~PROMPT,
-        You are an archivist. Extract and preserve key information from this conversation.
+  # Delegate type lookups to AdjunctTypes module (loaded from config/adjunct_types.yml)
+  def self.types
+    AdjunctTypes.all
+  end
 
-        Identify:
-        - Key facts and decisions made
-        - Important entities (people, places, concepts)
-        - Commitments or action items
-        - Any corrections or clarifications
+  # Backward compatibility - TYPES constant now delegates to YAML config
+  def self.const_missing(name)
+    return AdjunctTypes.all if name == :TYPES
 
-        Return structured data that can be stored for long-term reference.
-      PROMPT
-      schema: {
-        facts: { type: 'array', items: { type: 'string' } },
-        entities: { type: 'array',
-                    items: { type: 'object',
-                             properties: { name: { type: 'string' }, type: { type: 'string' },
-                                           context: { type: 'string' } } } },
-        action_items: { type: 'array', items: { type: 'string' } },
-        corrections: { type: 'array', items: { type: 'string' } }
-      }
-    },
-    analyst: {
-      behavior: :observer,
-      tools: [:log_analytics],
-      prompt: <<~PROMPT,
-        You are a conversation analyst. Analyze the dynamics and patterns in this conversation.
-
-        Assess:
-        - Overall sentiment (positive/neutral/negative)
-        - Topic coherence (is the conversation staying on track?)
-        - Engagement level (is the user engaged or losing interest?)
-        - Any concerning patterns (frustration, confusion, going in circles)
-      PROMPT
-      schema: {
-        sentiment: { type: 'string', enum: %w[positive neutral negative] },
-        topic_coherence: { type: 'number', minimum: 0, maximum: 1 },
-        engagement_level: { type: 'string', enum: %w[high medium low] },
-        concerns: { type: 'array', items: { type: 'string' } },
-        notes: { type: 'string' }
-      }
-    },
-    tagger: {
-      behavior: :observer,
-      tools: [],
-      prompt: <<~PROMPT,
-        You are a tagger. Generate relevant tags and categories for this conversation.
-
-        Provide:
-        - Primary topic/category
-        - Secondary topics
-        - Relevant tags (keywords)
-        - Suggested folder/archive location
-      PROMPT
-      schema: {
-        primary_topic: { type: 'string' },
-        secondary_topics: { type: 'array', items: { type: 'string' } },
-        tags: { type: 'array', items: { type: 'string' } },
-        suggested_folder: { type: 'string' }
-      }
-    },
-    summarizer: {
-      behavior: :observer,
-      tools: [:store_to_notion],
-      prompt: <<~PROMPT,
-        You are a summarizer. Create a concise summary of this conversation segment.
-
-        Provide:
-        - One-line summary
-        - Key points (3-5 bullets)
-        - Current state/status
-        - What's likely to come next
-      PROMPT
-      schema: {
-        one_liner: { type: 'string' },
-        key_points: { type: 'array', items: { type: 'string' } },
-        current_state: { type: 'string' },
-        likely_next: { type: 'string' }
-      }
-    },
-    extractor: {
-      behavior: :observer,
-      tools: [:sync_to_external],
-      prompt: <<~PROMPT,
-        You are a data extractor. Pull structured data from this conversation.
-
-        Extract:
-        - Dates and times mentioned
-        - Names of people
-        - Places/locations
-        - Numbers and quantities
-        - URLs or references
-      PROMPT
-      schema: {
-        dates: { type: 'array',
-                 items: { type: 'object', properties: { value: { type: 'string' }, context: { type: 'string' } } } },
-        people: { type: 'array', items: { type: 'string' } },
-        places: { type: 'array', items: { type: 'string' } },
-        numbers: { type: 'array',
-                   items: { type: 'object', properties: { value: { type: 'string' }, context: { type: 'string' } } } },
-        references: { type: 'array', items: { type: 'string' } }
-      }
-    },
-
-    # --- Injectors (blocking, modify context) ---
-    memory_retriever: {
-      behavior: :injector,
-      tools: [],
-      prompt: <<~PROMPT,
-        You are a memory retriever. Based on the current conversation, identify what relevant#{' '}
-        information from past conversations or stored memories should be injected into context.
-
-        Return:
-        - Relevant memories to inject
-        - Why they're relevant
-        - Suggested injection format
-      PROMPT
-      schema: {
-        memories_to_inject: { type: 'array', items: { type: 'string' } },
-        relevance_reasons: { type: 'array', items: { type: 'string' } },
-        injection_format: { type: 'string', enum: %w[inline system_note context_block] }
-      }
-    },
-    fact_checker: {
-      behavior: :injector,
-      tools: [],
-      prompt: <<~PROMPT,
-        You are a fact checker. Review the conversation for claims that may need verification.
-        If you find inaccuracies or claims that need correction, prepare an injection.
-
-        Return:
-        - Claims that need attention
-        - Corrections or clarifications to inject
-        - Confidence level
-      PROMPT
-      schema: {
-        claims_reviewed: { type: 'array', items: { type: 'string' } },
-        corrections: { type: 'array',
-                       items: { type: 'object',
-                                properties: { claim: { type: 'string' }, correction: { type: 'string' } } } },
-        confidence: { type: 'string', enum: %w[high medium low] },
-        should_inject: { type: 'boolean' }
-      }
-    }
-  }.freeze
+    super
+  end
 
   validates :name, presence: true
   validates :adjunct_type, presence: true
@@ -220,13 +81,13 @@ class Adjunct < ApplicationRecord
   def effective_behavior
     return behavior_mode.to_sym if behavior_mode.present?
 
-    TYPES.dig(adjunct_type&.to_sym, :behavior) || :observer
+    AdjunctTypes.behavior_for(adjunct_type) || :observer
   end
 
   # Tools available to this adjunct
   def available_tools
     custom_tools = config&.dig('tools') || []
-    preset_tools = TYPES.dig(adjunct_type&.to_sym, :tools) || []
+    preset_tools = AdjunctTypes.tools_for(adjunct_type)
     (custom_tools + preset_tools).uniq.map(&:to_sym)
   end
 
@@ -252,7 +113,7 @@ class Adjunct < ApplicationRecord
     if adjunct_type == 'custom'
       prompt
     else
-      TYPES.dig(adjunct_type.to_sym, :prompt) || prompt
+      AdjunctTypes.prompt_for(adjunct_type) || prompt
     end
   end
 
@@ -261,13 +122,13 @@ class Adjunct < ApplicationRecord
     if adjunct_type == 'custom'
       output_schema
     else
-      TYPES.dig(adjunct_type.to_sym, :schema) || output_schema
+      AdjunctTypes.schema_for(adjunct_type) || output_schema
     end
   end
 
   # Create from preset type
   def self.create_preset(conversation:, type:, interval: 10, model: nil)
-    preset = TYPES[type.to_sym]
+    preset = AdjunctTypes.get(type)
     raise ArgumentError, "Unknown adjunct type: #{type}" unless preset
 
     create!(

@@ -16,3 +16,9 @@
 # ActiveSupport::Inflector.inflections(:en) do |inflect|
 #   inflect.acronym "RESTful"
 # end
+
+# Custom acronyms for Zeitwerk autoloading
+ActiveSupport::Inflector.inflections(:en) do |inflect|
+  inflect.acronym 'AI'
+  # NOTE: Don't add 'LLM' or 'API' - existing models use 'Llm' and 'Api'
+end

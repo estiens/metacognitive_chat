@@ -18,11 +18,12 @@ RSpec.describe ActorService do
         create(:circuit_breaker, :tripped, conversation: conversation)
       end
 
-      it 'returns blocked status' do
+      it 'returns failure with blocked status' do
         result = service.chat('Hello')
 
-        expect(result[:blocked]).to be(true)
-        expect(result[:status]).to eq('tripped')
+        expect(result).to be_failure
+        expect(result.metadata[:blocked]).to be(true)
+        expect(result.metadata[:status]).to eq('tripped')
       end
 
       it 'does not create messages' do
@@ -37,11 +38,12 @@ RSpec.describe ActorService do
         allow(conversation).to receive(:waiting_for_director?).and_return(true)
       end
 
-      it 'returns waiting status' do
+      it 'returns failure with waiting status' do
         result = service.chat('Hello')
 
-        expect(result[:error]).to eq('Waiting for context processing')
-        expect(result[:waiting]).to be(true)
+        expect(result).to be_failure
+        expect(result.error).to eq('Waiting for director analysis')
+        expect(result.metadata[:waiting]).to be(true)
       end
     end
   end

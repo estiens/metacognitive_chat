@@ -62,17 +62,17 @@ class DirectorService
     prompt = build_prompt(messages_to_compress)
 
     # Call the LLM
-    client = OpenRouter::Client.new
-    response = client.complete(
-      [
-        { role: 'user', content: prompt }
-      ],
-      model: conversation.director_model,
+    content = llm_client.complete(
+      [{ role: 'user', content: prompt }],
       max_tokens: 1500,
       temperature: 0.3
     )
 
-    build_context_preamble(response.content)
+    build_context_preamble(content)
+  end
+
+  def llm_client
+    @llm_client ||= LlmClient.new(model: conversation.director_model)
   end
 
   def build_prompt(messages)

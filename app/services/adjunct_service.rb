@@ -93,48 +93,27 @@ class AdjunctService < PrimitiveService
   end
 
   def get_structured_output(messages)
-    client = OpenRouter::Client.new
-
     if adjunct.effective_schema.present?
       begin
-        response = client.complete(
+        llm_client.complete_json(
           messages,
-          model: adjunct.model_id,
+          schema: adjunct.effective_schema,
+          schema_name: 'adjunct_output',
           max_tokens: 2000,
-          temperature: 0.3,
-          response_format: {
-            type: 'json_schema',
-            json_schema: {
-              name: 'adjunct_output',
-              strict: true,
-              schema: {
-                type: 'object',
-                properties: adjunct.effective_schema,
-                required: adjunct.effective_schema.keys,
-                additionalProperties: false
-              }
-            }
-          }
+          temperature: 0.3
         )
-
-        JSON.parse(response.content)
-      rescue JSON::ParserError => e
-        Rails.logger.warn("Adjunct #{adjunct.name} returned invalid JSON: #{e.message}")
-        { error: 'Invalid JSON response', raw: response&.content }
       rescue StandardError => e
         Rails.logger.error("Adjunct #{adjunct.name} failed: #{e.message}")
         nil
       end
     else
-      response = client.complete(
-        messages,
-        model: adjunct.model_id,
-        max_tokens: 2000,
-        temperature: 0.3
-      )
-
-      { text: response.content }
+      content = llm_client.complete(messages, max_tokens: 2000, temperature: 0.3)
+      { text: content }
     end
+  end
+
+  def llm_client
+    @llm_client ||= LlmClient.new(model: adjunct.model_id)
   end
 
   def store_output(output)

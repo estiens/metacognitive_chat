@@ -20,85 +20,24 @@ class ActorService
   # Process a user message and get response
   # Options:
   #   stream: true - broadcast chunks via ActionCable
+  #
+  # Returns: ServiceResult
+  #   - success: { user_message:, assistant_message:, response:, turn_count:, ... }
+  #   - failure: error message with metadata (blocked:, waiting:, status:, etc.)
   def chat(user_content, stream: false)
-    # Check circuit breaker first
-    breaker_status = check_circuit_breaker
-    return breaker_status if breaker_status[:blocked]
+    guard_result = check_chat_guards
+    return guard_result if guard_result.failure?
 
-    # Check if we're waiting for a director pass
-    return { error: 'Waiting for context processing', waiting: true } if conversation.waiting_for_director?
-
-    # Save user message
-    user_message = conversation.messages.create!(
-      role: 'user',
-      content: user_content
-    )
-
-    # Build messages for the actor
+    user_message, assistant_message = create_message_pair(user_content)
     messages = conversation.messages_for_actor
 
-    # Create placeholder for assistant message (for streaming)
-    assistant_message = conversation.messages.create!(
-      role: 'assistant',
-      content: ''
-    )
+    response_result = fetch_response(messages, assistant_message, user_message, user_content, stream: stream)
+    return response_result if response_result.is_a?(ServiceResult) && response_result.failure?
 
-    # Get response from LLM with error handling
-    response_content = nil
-    error_handler = ErrorHandlerService.new(conversation)
+    response_content = response_result
+    post_response_processing
 
-    begin
-      if stream
-        response_content = stream_response_cable(messages, assistant_message)
-      else
-        response_content = get_response(messages)
-        assistant_message.update!(content: response_content)
-      end
-    rescue StandardError => e
-      result = error_handler.handle(e, source: :actor, context: { user_content: user_content })
-
-      case result[:strategy]
-      when :fallback
-        # Retry with fallback model
-        response_content = get_response_with_model(messages, result[:fallback_model])
-        assistant_message.update!(content: response_content)
-      when :graceful
-        response_content = result[:message]
-        assistant_message.update!(content: response_content)
-      when :escalate
-        return {
-          error: result[:message],
-          escalated: true,
-          user_message: user_message,
-          assistant_message: assistant_message
-        }
-      else
-        raise e
-      end
-    end
-
-    # Check circuit breaker after response (for safety patterns)
-    CircuitBreakerService.new(conversation).check!
-
-    # Check if director should run
-    director_triggered = false
-    if conversation.needs_director_pass?
-      DirectorJob.perform_async(conversation.id)
-      ChatChannel.broadcast_director_started(conversation)
-      director_triggered = true
-    end
-
-    # Trigger any adjuncts that are due (fire-and-forget)
-    adjuncts_triggered = trigger_adjuncts
-
-    {
-      user_message: user_message,
-      assistant_message: assistant_message.reload,
-      response: response_content,
-      director_triggered: director_triggered,
-      adjuncts_triggered: adjuncts_triggered,
-      turn_count: conversation.turn_count
-    }
+    build_chat_result(user_message, assistant_message, response_content)
   end
 
   # Stream response with real-time chunks
@@ -116,18 +55,18 @@ class ActorService
 
   def check_circuit_breaker
     breaker = conversation.circuit_breaker
-    return { blocked: false } unless breaker
+    return ServiceResult.success(nil) unless breaker
 
     unless breaker.allows_continuation?
-      return {
+      return ServiceResult.failure(
+        breaker.reason,
         blocked: true,
-        error: breaker.reason,
         requires_human: breaker.needs_human?,
         status: breaker.status
-      }
+      )
     end
 
-    { blocked: false }
+    ServiceResult.success(nil)
   end
 
   # Trigger adjuncts that are due at current turn
@@ -142,18 +81,15 @@ class ActorService
   end
 
   def get_response(messages)
-    get_response_with_model(messages, conversation.actor_model)
+    llm_client.complete(messages)
   end
 
   def get_response_with_model(messages, model)
-    client = OpenRouter::Client.new
-    response = client.complete(
-      messages,
-      model: model,
-      max_tokens: 4000,
-      temperature: 0.7
-    )
-    response.content
+    llm_client.complete(messages, model: model)
+  end
+
+  def llm_client
+    @llm_client ||= LlmClient.new(model: conversation.actor_model)
   end
 
   # Chat with explicit context (for retry/edit operations)
@@ -180,79 +116,28 @@ class ActorService
   end
 
   def stream_response_cable(messages, assistant_message)
-    client = OpenRouter::Client.new
-    full_content = ''
-
-    client.stream_complete(
+    full_content = llm_client.stream_to_cable(
       messages,
-      model: conversation.actor_model,
-      max_tokens: 4000,
-      temperature: 0.7
-    ) do |chunk|
-      if chunk.content
-        full_content += chunk.content
-
-        # Broadcast chunk via ActionCable
-        ChatChannel.broadcast_chunk(
-          conversation,
-          chunk.content,
-          message_id: assistant_message.id
-        )
-      end
-    end
-
-    # Update message with full content
-    assistant_message.update!(content: full_content)
-
-    # Broadcast completion
-    ChatChannel.broadcast_complete(
-      conversation,
-      message_id: assistant_message.id,
-      full_content: full_content
+      conversation: conversation,
+      message_id: assistant_message.id
     )
 
+    assistant_message.update!(content: full_content)
     full_content
   end
 
   def get_response_with_overrides(messages, overrides = {})
-    client = OpenRouter::Client.new
-
-    params = {
-      max_tokens: overrides[:max_tokens] || 4000,
-      temperature: overrides[:temperature] || 0.7
-    }
-    params[:min_p] = overrides[:min_p] if overrides[:min_p]
-    params[:top_p] = overrides[:top_p] if overrides[:top_p]
-
-    response = client.complete(
-      messages,
-      model: overrides[:model] || conversation.actor_model,
-      **params
-    )
-    response.content
+    params = overrides.slice(:max_tokens, :temperature, :min_p, :top_p)
+    llm_client.complete(messages, model: overrides[:model], **params)
   end
 
   def stream_response_with_overrides(messages, assistant_message, overrides = {})
-    client = OpenRouter::Client.new
-    full_content = ''
+    params = overrides.slice(:max_tokens, :temperature, :min_p, :top_p)
 
-    params = {
-      max_tokens: overrides[:max_tokens] || 4000,
-      temperature: overrides[:temperature] || 0.7
-    }
-    params[:min_p] = overrides[:min_p] if overrides[:min_p]
-    params[:top_p] = overrides[:top_p] if overrides[:top_p]
+    full_content = llm_client.stream(messages, model: overrides[:model], **params) do |chunk|
+      yield(chunk.content) if block_given? && chunk.content
 
-    client.stream_complete(
-      messages,
-      model: overrides[:model] || conversation.actor_model,
-      **params
-    ) do |chunk|
       if chunk.content
-        full_content += chunk.content
-
-        yield(chunk.content) if block_given?
-
         ChatChannel.broadcast_chunk(
           conversation,
           chunk.content,
@@ -270,5 +155,91 @@ class ActorService
     )
 
     full_content
+  end
+
+  # Guard checks before processing chat
+  def check_chat_guards
+    breaker_result = check_circuit_breaker
+    return breaker_result if breaker_result.failure?
+
+    if conversation.waiting_for_director?
+      return ServiceResult.failure(
+        'Waiting for director analysis',
+        waiting: true,
+        status: :pending_director
+      )
+    end
+
+    ServiceResult.success(nil)
+  end
+
+  # Create user and assistant message pair
+  def create_message_pair(user_content)
+    user_message = conversation.messages.create!(
+      role: 'user',
+      content: user_content
+    )
+
+    assistant_message = conversation.messages.create!(
+      role: 'assistant',
+      content: ''
+    )
+
+    [user_message, assistant_message]
+  end
+
+  # Fetch LLM response with error handling
+  def fetch_response(messages, assistant_message, user_message, user_content, stream:)
+    response_content = if stream
+                         stream_response_cable(messages, assistant_message)
+                       else
+                         get_response(messages)
+                       end
+
+    assistant_message.update!(content: response_content) unless stream
+    response_content
+  rescue StandardError => e
+    handle_chat_error(e, user_message, user_content)
+  end
+
+  # Handle errors during chat
+  def handle_chat_error(error, user_message, user_content)
+    Rails.logger.error("[ActorService] Chat error: #{error.message}")
+
+    conversation.conversation_errors.create!(
+      error_type: 'llm_error',
+      message: error.message,
+      context: { user_content: user_content.truncate(500) }
+    )
+
+    user_message&.destroy
+
+    ServiceResult.failure(
+      "Failed to get response: #{error.message}",
+      error_type: :llm_error
+    )
+  end
+
+  # Post-response processing (adjuncts, director)
+  def post_response_processing
+    trigger_adjuncts
+    maybe_trigger_director
+  end
+
+  # Trigger director pass if conditions are met
+  def maybe_trigger_director
+    return unless conversation.should_run_director?
+
+    DirectorJob.perform_async(conversation.id)
+  end
+
+  # Build final chat result
+  def build_chat_result(user_message, assistant_message, response_content)
+    ServiceResult.success(
+      user_message: user_message,
+      assistant_message: assistant_message,
+      response: response_content,
+      turn_count: conversation.reload.turn_count
+    )
   end
 end

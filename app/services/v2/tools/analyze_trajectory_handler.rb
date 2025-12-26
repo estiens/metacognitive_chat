@@ -46,24 +46,20 @@ module Tools
         1. Is the conversation on track toward the goals?
         2. Has there been any drift from the intended direction?
         3. What adjustments (if any) would help?
-
-        Respond in JSON format:
-        {
-          "drift_detected": true/false,
-          "summary": "...",
-          "recommendations": ["..."]
-        }
       PROMPT
 
-      client = OpenRouter::Client.new
-      response = client.complete(
-        [{ role: 'user', content: prompt }],
-        model: 'openai/gpt-4o-mini',
-        response_format: { type: 'json_object' }
-      )
+      schema = {
+        drift_detected: { type: 'boolean' },
+        summary: { type: 'string' },
+        recommendations: { type: 'array', items: { type: 'string' } }
+      }
 
-      JSON.parse(response.content).with_indifferent_access
-    rescue JSON::ParserError
+      LlmClient.new(preset: :fast).complete_json(
+        [{ role: 'user', content: prompt }],
+        schema: schema,
+        schema_name: 'trajectory_analysis'
+      ).with_indifferent_access
+    rescue StandardError
       { drift_detected: false, summary: 'Analysis failed', recommendations: [] }
     end
   end

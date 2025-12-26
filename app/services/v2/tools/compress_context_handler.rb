@@ -57,18 +57,13 @@ module Tools
 
       content = messages.map { |m| "#{m.role}: #{m.content}" }.join("\n\n")
 
-      # Use LLM to generate summary
-      client = OpenRouter::Client.new
-      response = client.complete(
+      LlmClient.new(preset: :fast).complete(
         [
           { role: 'system', content: 'You are a conversation summarizer. Be concise but thorough.' },
           { role: 'user', content: "#{prompt}\n\n#{content}" }
         ],
-        model: 'openai/gpt-4o-mini',
         max_tokens: 500
       )
-
-      response.content
     end
 
     def estimate_tokens(text)

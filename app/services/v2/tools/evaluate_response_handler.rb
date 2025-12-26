@@ -53,15 +53,20 @@ module Tools
         }
       PROMPT
 
-      client = OpenRouter::Client.new
-      response = client.complete(
+      schema = {
+        scores: { type: 'object' },
+        summary: { type: 'string' },
+        suggestions: { type: 'array', items: { type: 'string' } }
+      }
+
+      result = LlmClient.new(model: 'openai/gpt-4o-mini').complete_json(
         [{ role: 'user', content: prompt }],
-        model: 'openai/gpt-4o-mini',
-        response_format: { type: 'json_object' }
+        schema: schema,
+        schema_name: 'evaluation'
       )
 
-      JSON.parse(response.content).with_indifferent_access
-    rescue JSON::ParserError
+      result.with_indifferent_access
+    rescue StandardError
       { scores: {}, summary: 'Evaluation failed', suggestions: [] }
     end
   end

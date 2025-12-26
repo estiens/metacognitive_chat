@@ -116,8 +116,6 @@ class MultiPerspectiveSynthesizer < PrimitiveService
   end
 
   def get_perspective(query, context, perspective)
-    client = OpenRouter::Client.new
-
     # Build perspective-specific prompt
     messages = context + [
       {
@@ -134,16 +132,13 @@ class MultiPerspectiveSynthesizer < PrimitiveService
     model = perspective[:model] || 'anthropic/claude-3.5-sonnet'
     sampling = perspective[:sampling] || { temperature: 0.7 }
 
-    response = client.complete(
-      messages,
-      model: model,
-      **llm_params.merge(sampling)
-    )
+    client = LlmClient.new(model: model)
+    content = client.complete(messages, **llm_params.merge(sampling))
 
     {
       role: perspective[:role],
       prompt: perspective[:prompt],
-      response: response.content,
+      response: content,
       model: model
     }
   rescue StandardError => e
@@ -155,8 +150,6 @@ class MultiPerspectiveSynthesizer < PrimitiveService
   end
 
   def synthesize(query, perspectives)
-    client = OpenRouter::Client.new
-
     # Build synthesis prompt with all perspectives
     perspective_text = perspectives.map do |p|
       "## #{p[:role].to_s.titleize}\n#{p[:response]}"
@@ -180,15 +173,13 @@ class MultiPerspectiveSynthesizer < PrimitiveService
       }
     ]
 
-    response = client.complete(
-      messages,
-      model: 'anthropic/claude-3.5-sonnet',
-      **llm_params.merge(temperature: 0.5)
-    )
-
-    response.content
+    llm_client.complete(messages, temperature: 0.5)
   rescue StandardError => e
     "[Error synthesizing perspectives: #{e.message}]"
+  end
+
+  def llm_client
+    @llm_client ||= LlmClient.new(preset: :analysis)
   end
 end
 
