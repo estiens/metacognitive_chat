@@ -1,0 +1,559 @@
+@import "tailwindcss";
+
+/* Custom theme configuration for Tailwind v4 */
+@theme {
+  /* Material Design shadows */
+  --shadow-material-1: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+  --shadow-material-2: 0 3px 6px rgba(0,0,0,0.16), 0 3px 6px rgba(0,0,0,0.23);
+  --shadow-material-3: 0 10px 20px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23);
+  --shadow-material-4: 0 14px 28px rgba(0,0,0,0.25), 0 10px 10px rgba(0,0,0,0.22);
+  --shadow-material-5: 0 19px 38px rgba(0,0,0,0.30), 0 15px 12px rgba(0,0,0,0.22);
+
+  /* Custom colors - Indigo palette */
+  --color-primary-50: #eef2ff;
+  --color-primary-100: #e0e7ff;
+  --color-primary-200: #c7d2fe;
+  --color-primary-300: #a5b4fc;
+  --color-primary-400: #818cf8;
+  --color-primary-500: #6366f1;
+  --color-primary-600: #4f46e5;
+  --color-primary-700: #4338ca;
+  --color-primary-800: #3730a3;
+  --color-primary-900: #312e81;
+  --color-primary-950: #1e1b4b;
+
+  /* Sidebar dimensions */
+  --sidebar-width: 280px;
+  --sidebar-collapsed-width: 0px;
+
+  /* Animation timings */
+  --animate-slide-in-right: slideInRight 0.3s ease-out forwards;
+  --animate-slide-in-left: slideInLeft 0.3s ease-out forwards;
+  --animate-pulse-soft: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-wiggle: wiggle 0.5s ease-in-out;
+  --animate-sparkle: sparkle 1.5s ease-in-out infinite;
+}
+
+/* Keyframe animations */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes bounce-delayed {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
+/* Whimsical float animation */
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Playful wiggle animation */
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-3deg); }
+  75% { transform: rotate(3deg); }
+}
+
+/* Sparkle animation for special elements */
+@keyframes sparkle {
+  0%, 100% { opacity: 1; filter: brightness(1); }
+  50% { opacity: 0.8; filter: brightness(1.2); }
+}
+
+/* Sidebar slide animation */
+@keyframes sidebarSlideIn {
+  from { transform: translateX(-100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes sidebarSlideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(-100%); opacity: 0; }
+}
+
+/* Safe area insets for iOS */
+:root {
+  --sat: env(safe-area-inset-top);
+  --sar: env(safe-area-inset-right);
+  --sab: env(safe-area-inset-bottom);
+  --sal: env(safe-area-inset-left);
+}
+
+/* Utility classes */
+.safe-top { padding-top: max(var(--sat), 0.5rem); }
+.safe-bottom { padding-bottom: max(var(--sab), 0.5rem); }
+.safe-left { padding-left: max(var(--sal), 0px); }
+.safe-right { padding-right: max(var(--sar), 0px); }
+
+/* Smooth scrolling */
+html { scroll-behavior: smooth; }
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.3);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.5);
+}
+
+/* Hide scrollbar on mobile */
+@media (max-width: 768px) {
+  ::-webkit-scrollbar { display: none; }
+  * { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* Material Design transitions */
+.material-transition {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Ripple effect */
+.ripple {
+  position: relative;
+  overflow: hidden;
+}
+.ripple::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255,255,255,0.3) 0%, transparent 70%);
+  opacity: 0;
+  transform: scale(0);
+  transition: transform 0.4s ease-out, opacity 0.4s ease-out;
+}
+.ripple:active::after {
+  opacity: 1;
+  transform: scale(2);
+  transition: transform 0s, opacity 0s;
+}
+
+/* Animation utility classes */
+.animate-slide-in-right {
+  animation: slideInRight 0.3s ease-out forwards;
+}
+.animate-slide-in-left {
+  animation: slideInLeft 0.3s ease-out forwards;
+}
+.animate-pulse-soft {
+  animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+.animate-wiggle {
+  animation: wiggle 0.5s ease-in-out;
+}
+.animate-sparkle {
+  animation: sparkle 1.5s ease-in-out infinite;
+}
+
+/* Typing indicator */
+.typing-dot {
+  animation: bounce-delayed 1.4s infinite ease-in-out;
+}
+.typing-dot:nth-child(1) { animation-delay: 0s; }
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Glass morphism */
+.glass {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+[data-theme="dark"] .glass {
+  background: rgba(30, 27, 75, 0.8);
+}
+
+/* Enhanced glass for sidebar */
+.glass-sidebar {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+[data-theme="dark"] .glass-sidebar {
+  background: rgba(30, 27, 75, 0.95);
+}
+
+/* Focus ring */
+.focus-ring:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.4);
+}
+
+/* Shadow utilities using theme variables */
+.shadow-material-1 { box-shadow: var(--shadow-material-1); }
+.shadow-material-2 { box-shadow: var(--shadow-material-2); }
+.shadow-material-3 { box-shadow: var(--shadow-material-3); }
+.shadow-material-4 { box-shadow: var(--shadow-material-4); }
+.shadow-material-5 { box-shadow: var(--shadow-material-5); }
+
+/* ========================================
+   SIDEBAR STYLES
+   ======================================== */
+
+/* Sidebar base styles */
+.sidebar {
+  width: var(--sidebar-width);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Desktop sidebar states */
+@media (min-width: 1024px) {
+  .sidebar-collapsed {
+    width: 0;
+    overflow: hidden;
+  }
+
+  .sidebar-expanded {
+    width: var(--sidebar-width);
+  }
+}
+
+/* Mobile sidebar as overlay */
+@media (max-width: 1023px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    transform: translateX(0);
+  }
+
+  .sidebar-collapsed {
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+
+  .sidebar-expanded {
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+}
+
+/* Sidebar overlay for mobile */
+.sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 40;
+  transition: opacity 0.3s ease;
+}
+
+/* Sidebar animation class */
+.sidebar-animating {
+  pointer-events: none;
+}
+
+/* Sidebar menu item styles */
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  margin: 0.25rem 0.75rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.sidebar-item:hover {
+  background: rgba(99, 102, 241, 0.1);
+}
+
+.sidebar-item.active {
+  background: rgba(99, 102, 241, 0.15);
+  border-left: 3px solid #6366f1;
+  padding-left: calc(1rem - 3px);
+}
+
+[data-theme="dark"] .sidebar-item:hover {
+  background: rgba(99, 102, 241, 0.2);
+}
+
+[data-theme="dark"] .sidebar-item.active {
+  background: rgba(99, 102, 241, 0.25);
+}
+
+/* ========================================
+   WHIMSICAL DESIGN ELEMENTS
+   ======================================== */
+
+/* Playful hover effects */
+.hover-lift {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-material-2);
+}
+
+/* Subtle bounce on interaction */
+.bounce-click:active {
+  transform: scale(0.97);
+}
+
+/* Mascot container */
+.mascot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mascot-icon {
+  animation: float 3s ease-in-out infinite;
+}
+
+.mascot:hover .mascot-icon {
+  animation: wiggle 0.5s ease-in-out;
+}
+
+/* Decorative dots/sparkles */
+.sparkle-container {
+  position: relative;
+}
+
+.sparkle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  border-radius: 50%;
+  opacity: 0.6;
+  animation: sparkle 1.5s ease-in-out infinite;
+}
+
+.sparkle:nth-child(1) { top: -4px; right: -4px; animation-delay: 0s; }
+.sparkle:nth-child(2) { top: 50%; right: -6px; animation-delay: 0.5s; }
+.sparkle:nth-child(3) { bottom: -4px; right: 0; animation-delay: 1s; }
+
+/* Gradient border effect */
+.gradient-border {
+  position: relative;
+  background: linear-gradient(var(--tw-gradient-from), var(--tw-gradient-to));
+  padding: 2px;
+  border-radius: 1rem;
+}
+
+.gradient-border > * {
+  background: var(--b1);
+  border-radius: calc(1rem - 2px);
+}
+
+/* Wavy underline for headings */
+.wavy-underline {
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: rgba(99, 102, 241, 0.4);
+  text-underline-offset: 4px;
+}
+
+/* Soft glow effect */
+.glow-soft {
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.2),
+              0 0 40px rgba(99, 102, 241, 0.1);
+}
+
+.glow-primary {
+  box-shadow: 0 0 15px rgba(99, 102, 241, 0.3);
+}
+
+/* ========================================
+   ENHANCED COMPONENTS
+   ======================================== */
+
+/* Better looking cards with subtle gradient */
+.card-gradient {
+  background: linear-gradient(135deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.7) 100%
+  );
+  border: 1px solid rgba(99, 102, 241, 0.1);
+}
+
+[data-theme="dark"] .card-gradient {
+  background: linear-gradient(135deg,
+    rgba(30, 27, 75, 0.9) 0%,
+    rgba(30, 27, 75, 0.7) 100%
+  );
+  border: 1px solid rgba(99, 102, 241, 0.2);
+}
+
+/* Message input with glow on focus */
+.input-glow:focus {
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2),
+              0 0 20px rgba(99, 102, 241, 0.1);
+}
+
+/* Conversation card hover states */
+.conversation-card {
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.conversation-card:hover {
+  border-color: rgba(99, 102, 241, 0.2);
+  transform: translateX(4px);
+}
+
+.conversation-card.active {
+  border-left: 3px solid #6366f1;
+  background: rgba(99, 102, 241, 0.05);
+}
+
+/* Status indicator dot */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+.status-dot-active {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.5);
+}
+
+.status-dot-processing {
+  background: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
+
+/* ========================================
+   KEYBOARD SHORTCUT HINT STYLES
+   ======================================== */
+
+.kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.65rem;
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
+.kbd-hint:hover {
+  opacity: 0.8;
+}
+
+/* ========================================
+   EMPTY STATE ILLUSTRATIONS
+   ======================================== */
+
+.empty-state-illustration {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-state-illustration::before {
+  content: '';
+  position: absolute;
+  width: 120%;
+  height: 120%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(99, 102, 241, 0.1) 0%,
+    transparent 70%
+  );
+  animation: pulse-soft 3s ease-in-out infinite;
+}
+
+/* ========================================
+   TOOLTIP ENHANCEMENTS
+   ======================================== */
+
+.tooltip-bounce::before {
+  animation: bounce-delayed 0.5s ease-out;
+}
+
+/* ========================================
+   LOADING STATES
+   ======================================== */
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(99, 102, 241, 0.1) 0%,
+    rgba(99, 102, 241, 0.2) 50%,
+    rgba(99, 102, 241, 0.1) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ========================================
+   MOBILE OPTIMIZATIONS
+   ======================================== */
+
+@media (max-width: 640px) {
+  /* Larger touch targets */
+  .btn {
+    min-height: 44px;
+  }
+
+  /* Reduce animations on mobile for performance */
+  .animate-float,
+  .animate-wiggle {
+    animation: none;
+  }
+}
+
+/* ========================================
+   DARK MODE REFINEMENTS
+   ======================================== */
+
+[data-theme="dark"] {
+  .gradient-text {
+    background: linear-gradient(135deg, #818cf8 0%, #a78bfa 50%, #c084fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .glow-soft {
+    box-shadow: 0 0 20px rgba(129, 140, 248, 0.15),
+                0 0 40px rgba(129, 140, 248, 0.1);
+  }
+}

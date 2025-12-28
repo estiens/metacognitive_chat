@@ -2,6 +2,14 @@
 // Run that command whenever you add a new controller
 
 import { application } from "./application"
+import AutoDismissController from "./auto_dismiss_controller"
 import ChatController from "./chat_controller"
+import DirectorPanelController from "./director_panel_controller"
+import SettingsController from "./settings_controller"
+import SidebarController from "./sidebar_controller"
 
+application.register("auto-dismiss", AutoDismissController)
 application.register("chat", ChatController)
+application.register("director-panel", DirectorPanelController)
+application.register("settings", SettingsController)
+application.register("sidebar", SidebarController)

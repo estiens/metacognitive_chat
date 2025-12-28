@@ -13,6 +13,15 @@ gem 'pg'
 # Web Server
 gem 'puma', '>= 6.0'
 
+# Hotwire
+gem 'turbo-rails'
+gem 'stimulus-rails'
+
+# Assets & CSS
+gem 'propshaft'
+gem 'tailwindcss-rails'
+gem 'jsbundling-rails'
+
 # JSON
 gem 'jbuilder'
 gem 'oj'
@@ -32,6 +41,9 @@ gem 'bootsnap', require: false
 
 # Environment
 gem 'dotenv-rails'
+
+# Authentication
+gem 'devise'
 
 # LLM Integration
 gem 'open_router_enhanced'
@@ -59,7 +71,9 @@ group :development, :test do
 end
 
 group :test do
+  gem 'capybara'
   gem 'database_cleaner-active_record'
+  gem 'selenium-webdriver'
   gem 'vcr'
   gem 'webmock'
 end

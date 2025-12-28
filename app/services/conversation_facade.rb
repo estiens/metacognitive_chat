@@ -212,20 +212,22 @@ class ConversationFacade
   end
 
   def extract_usage(result)
-    # Handle different result shapes
-    if result.is_a?(Hash)
-      {
-        model: result.dig(:assistant_message, :metadata, 'model_id') || conversation.actor_model,
-        prompt_tokens: result[:usage]&.dig(:prompt_tokens) || 0,
-        completion_tokens: result[:usage]&.dig(:completion_tokens) || 0,
-        total_tokens: result[:usage]&.dig(:total_tokens) || 0,
-        cost: result[:usage]&.dig(:cost) || 0,
-        primitive: result[:primitive] || 'actor'
-      }
-    else
-      { model: conversation.actor_model, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, cost: 0,
-        primitive: 'unknown' }
-    end
+    return default_usage_data unless result.is_a?(Hash)
+
+    usage = result[:usage] || {}
+    {
+      model: result.dig(:assistant_message, :metadata, 'model_id') || conversation.actor_model,
+      prompt_tokens: usage[:prompt_tokens] || 0,
+      completion_tokens: usage[:completion_tokens] || 0,
+      total_tokens: usage[:total_tokens] || 0,
+      cost: usage[:cost] || 0,
+      primitive: result[:primitive] || 'actor'
+    }
+  end
+
+  def default_usage_data
+    { model: conversation.actor_model, prompt_tokens: 0, completion_tokens: 0,
+      total_tokens: 0, cost: 0, primitive: 'unknown' }
   end
 
   def usage_by_operation

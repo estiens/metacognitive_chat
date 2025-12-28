@@ -51,6 +51,14 @@ class ActorService
     coordinator.process(request)
   end
 
+  # Post-response processing (adjuncts, director, title generation)
+  # Public so ChatResponseJob can call it after streaming completes
+  def run_post_response_hooks
+    trigger_adjuncts
+    maybe_trigger_director
+    conversation.maybe_generate_title!
+  end
+
   private
 
   def check_circuit_breaker
@@ -89,30 +97,19 @@ class ActorService
   end
 
   def llm_client
-    @llm_client ||= LlmClient.new(model: conversation.actor_model)
+    @llm_client ||= LlmClient.new(
+      model: conversation.actor_model,
+      **sampling_defaults
+    )
   end
 
-  # Chat with explicit context (for retry/edit operations)
-  def chat_with_context(context, sampling_overrides: {})
-    assistant_message = conversation.messages.create!(
-      role: 'assistant',
-      content: ''
-    )
-
-    response_content = get_response_with_overrides(context, sampling_overrides)
-    assistant_message.update!(content: response_content)
-    assistant_message
-  end
-
-  # Stream chat with explicit context
-  def stream_chat_with_context(context, sampling_overrides: {}, &block)
-    assistant_message = conversation.messages.create!(
-      role: 'assistant',
-      content: ''
-    )
-
-    stream_response_with_overrides(context, assistant_message, sampling_overrides, &block)
-    assistant_message
+  def sampling_defaults
+    params = conversation.sampling_params || {}
+    {
+      temperature: params['temperature']&.to_f,
+      top_p: params['top_p']&.to_f,
+      max_tokens: params['max_tokens']&.to_i
+    }.compact
   end
 
   def stream_response_cable(messages, assistant_message)
@@ -126,43 +123,13 @@ class ActorService
     full_content
   end
 
-  def get_response_with_overrides(messages, overrides = {})
-    params = overrides.slice(:max_tokens, :temperature, :min_p, :top_p)
-    llm_client.complete(messages, model: overrides[:model], **params)
-  end
-
-  def stream_response_with_overrides(messages, assistant_message, overrides = {})
-    params = overrides.slice(:max_tokens, :temperature, :min_p, :top_p)
-
-    full_content = llm_client.stream(messages, model: overrides[:model], **params) do |chunk|
-      yield(chunk.content) if block_given? && chunk.content
-
-      if chunk.content
-        ChatChannel.broadcast_chunk(
-          conversation,
-          chunk.content,
-          message_id: assistant_message.id
-        )
-      end
-    end
-
-    assistant_message.update!(content: full_content)
-
-    ChatChannel.broadcast_complete(
-      conversation,
-      message_id: assistant_message.id,
-      full_content: full_content
-    )
-
-    full_content
-  end
-
   # Guard checks before processing chat
   def check_chat_guards
     breaker_result = check_circuit_breaker
     return breaker_result if breaker_result.failure?
 
-    if conversation.waiting_for_director?
+    # Use safe version - auto-clears stuck snapshots before checking
+    if conversation.waiting_for_director_safe?
       return ServiceResult.failure(
         'Waiting for director analysis',
         waiting: true,
@@ -190,16 +157,51 @@ class ActorService
 
   # Fetch LLM response with error handling
   def fetch_response(messages, assistant_message, user_message, user_content, stream:)
+    start_time = Time.current
+
     response_content = if stream
                          stream_response_cable(messages, assistant_message)
                        else
-                         get_response(messages)
+                         get_response_with_metadata(messages, assistant_message)
                        end
 
-    assistant_message.update!(content: response_content) unless stream
+    # Update metadata with timing info
+    response_time_ms = ((Time.current - start_time) * 1000).round
+    update_message_metadata(assistant_message, response_time_ms)
+
     response_content
   rescue StandardError => e
     handle_chat_error(e, user_message, user_content)
+  end
+
+  # Get response and store metadata
+  def get_response_with_metadata(messages, assistant_message)
+    response = llm_client.complete_raw(messages)
+
+    # Store metadata on assistant message
+    assistant_message.update!(
+      content: response.content,
+      token_count: response.usage&.dig(:completion_tokens) || response.content.to_s.length / 4,
+      metadata: {
+        model_id: conversation.actor_model,
+        prompt_tokens: response.usage&.dig(:prompt_tokens),
+        completion_tokens: response.usage&.dig(:completion_tokens),
+        total_tokens: response.usage&.dig(:total_tokens)
+      }
+    )
+
+    response.content
+  end
+
+  # Update message metadata with response time
+  def update_message_metadata(assistant_message, response_time_ms)
+    existing = assistant_message.metadata || {}
+    assistant_message.update!(
+      metadata: existing.merge(
+        'model_id' => conversation.actor_model,
+        'response_time_ms' => response_time_ms
+      )
+    )
   end
 
   # Handle errors during chat
@@ -207,8 +209,9 @@ class ActorService
     Rails.logger.error("[ActorService] Chat error: #{error.message}")
 
     conversation.conversation_errors.create!(
-      error_type: 'llm_error',
-      message: error.message,
+      source: 'actor',
+      error_type: 'api_error',
+      error_message: error.message,
       context: { user_content: user_content.truncate(500) }
     )
 
@@ -216,19 +219,20 @@ class ActorService
 
     ServiceResult.failure(
       "Failed to get response: #{error.message}",
-      error_type: :llm_error
+      error_type: :api_error
     )
   end
 
-  # Post-response processing (adjuncts, director)
   def post_response_processing
-    trigger_adjuncts
-    maybe_trigger_director
+    run_post_response_hooks
   end
 
   # Trigger director pass if conditions are met
   def maybe_trigger_director
     return unless conversation.should_run_director?
+
+    # Broadcast immediately for UI feedback before job is enqueued
+    ChatChannel.broadcast_director_enqueued(conversation)
 
     DirectorJob.perform_async(conversation.id)
   end

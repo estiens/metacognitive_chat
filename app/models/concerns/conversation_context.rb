@@ -23,22 +23,47 @@ module ConversationContext
     turn_count.positive? && (turn_count % director_interval).zero?
   end
 
+  alias should_run_director? needs_director_pass?
+
   # Is there a pending director pass we're waiting on?
   def waiting_for_director?
     context_snapshots.where(status: :processing).exists?
   end
 
-  # Get the current context preamble (from last director pass)
-  def current_context_preamble
-    latest = context_snapshots.where(status: :completed).order(created_at: :desc).first
-    latest&.content
+  # Check for stuck snapshots (processing but no heartbeat)
+  def has_stuck_snapshot?(threshold: 5.minutes)
+    context_snapshots.processing.any? { |s| s.stuck?(threshold: threshold) }
   end
 
-  # Get messages for actor (preamble + recent + new)
+  # Clear stuck snapshots by marking them as failed
+  def clear_stuck_snapshots!(threshold: 5.minutes)
+    stuck_snapshots = context_snapshots.processing.select { |s| s.stuck?(threshold: threshold) }
+    stuck_snapshots.each do |snapshot|
+      Rails.logger.warn("Clearing stuck snapshot ##{snapshot.id} for conversation ##{id}")
+      snapshot.mark_stuck!
+    end
+    stuck_snapshots.count
+  end
+
+  # Safe version that clears stuck before checking
+  def waiting_for_director_safe?
+    clear_stuck_snapshots! if has_stuck_snapshot?
+    waiting_for_director?
+  end
+
+  # Get the current context preamble (from last director pass)
+  def current_context_preamble
+    latest_completed_snapshot&.content
+  end
+
+  # Get messages for actor (system + preamble + recent + new)
   def messages_for_actor(new_user_message = nil)
     msgs = []
 
-    # Add context preamble if we have one
+    # Add system prompt first (sets AI personality/behavior)
+    msgs << { role: 'system', content: system_prompt_with_default }
+
+    # Add context preamble if we have one (from director compression)
     if current_context_preamble.present?
       msgs << { role: 'user', content: current_context_preamble }
       msgs << { role: 'assistant', content: "I understand. I'll continue the conversation with this context in mind." }
@@ -46,7 +71,7 @@ module ConversationContext
 
     # Add recent actual messages (excluding superseded ones)
     recent = messages
-             .where("metadata->>'superseded' IS NULL OR metadata->>'superseded' != 'true'")
+             .not_superseded
              .order(created_at: :desc)
              .limit(recent_messages_count)
              .reverse
@@ -63,17 +88,13 @@ module ConversationContext
 
   # Get full context for director (all messages since last compression)
   def messages_for_director
-    last_snapshot = context_snapshots.where(status: :completed).order(created_at: :desc).first
-
-    scope = if last_snapshot
-              messages.where('created_at > ?', last_snapshot.created_at)
+    scope = if latest_completed_snapshot
+              messages.where('created_at > ?', latest_completed_snapshot.created_at)
             else
               messages
             end
 
-    # Exclude superseded messages
-    scope.where("metadata->>'superseded' IS NULL OR metadata->>'superseded' != 'true'")
-         .order(:created_at)
+    scope.not_superseded.order(:created_at)
   end
 
   # Get raw messages as hash array (for LLM calls)
@@ -90,5 +111,11 @@ module ConversationContext
   # Check if context is getting large
   def context_needs_compression?(threshold: 8000)
     estimated_context_tokens > threshold
+  end
+
+  private
+
+  def latest_completed_snapshot
+    context_snapshots.where(status: :completed).order(created_at: :desc).first
   end
 end

@@ -1,0 +1,30 @@
+<%# Parallel responses display - shows completed responses from multiple models side-by-side %>
+<div class="my-4">
+  <div class="grid grid-cols-1 md:grid-cols-<%= messages.size %> gap-4">
+    <% messages.each do |message| %>
+      <div class="card bg-base-100 shadow-sm border border-base-300" 
+           id="parallel-message-<%= message.id %>">
+        <div class="card-body p-4">
+          <%# Model Label Header %>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="badge badge-sm badge-secondary">
+              <%= message.metadata&.dig('model_label') || 'Model' %>
+            </span>
+            <% if message.metadata&.dig('status') == 'error' %>
+              <span class="badge badge-xs badge-error">Error</span>
+            <% end %>
+          </div>
+          
+          <%# Content Area %>
+          <div class="prose prose-sm max-w-none" id="parallel-content-<%= message.id %>">
+            <% if message.content.present? %>
+              <%= simple_format(message.content) %>
+            <% else %>
+              <span class="text-base-content/50 italic">No response</span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

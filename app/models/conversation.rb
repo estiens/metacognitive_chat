@@ -8,6 +8,9 @@
 class Conversation < ApplicationRecord
   include ConversationContext
 
+  # Conversation types
+  CONVERSATION_TYPES = %w[director parallel].freeze
+
   belongs_to :user
   has_many :messages, dependent: :destroy
   has_many :context_snapshots, dependent: :destroy
@@ -20,37 +23,46 @@ class Conversation < ApplicationRecord
   has_many :agents, dependent: :destroy
   has_one :circuit_breaker, dependent: :destroy
 
-  validates :title, presence: true
+  # Validations
+  validates :conversation_type, inclusion: { in: CONVERSATION_TYPES }
+
+  # Title is optional - will be auto-generated after first exchange
+
+  # --- Default Prompts ---
+  DEFAULT_SYSTEM_PROMPT = <<~PROMPT
+    You are a helpful, thoughtful AI assistant. You engage in natural conversation while being clear, accurate, and honest. When you're uncertain, you say so. You aim to be genuinely useful rather than just agreeable.
+  PROMPT
+
+  DEFAULT_STEERING_PROMPT = <<~PROMPT
+    Focus on maintaining conversation coherence and helping the user achieve their goals. If the conversation drifts, gently guide it back to productive topics.
+  PROMPT
 
   # --- Settings Accessors ---
   # Config stored in settings jsonb
 
-  def director_interval
-    settings&.dig('director_interval') || 5
-  end
+  def director_interval = read_setting('director_interval', 5)
+  def recent_messages_count = read_setting('recent_messages_count', 5)
+  def director_model = read_setting('director_model', ModelsConfig.default_director_model)
+  def actor_model = read_setting('actor_model', ModelsConfig.default_actor_model)
+  def steering_prompt = read_setting('steering_prompt', DEFAULT_STEERING_PROMPT)
+  def system_prompt_with_default = system_prompt.presence || DEFAULT_SYSTEM_PROMPT
+  def sampling_params = read_setting('sampling', {})
+  def parallel_models_preset = read_setting('parallel_models_preset', 'qualitative_quantitative')
 
-  def recent_messages_count
-    settings&.dig('recent_messages_count') || 5
-  end
-
-  def director_model
-    settings&.dig('director_model') || 'anthropic/claude-3-haiku'
-  end
-
-  def actor_model
-    settings&.dig('actor_model') || 'anthropic/claude-3.5-sonnet'
-  end
-
-  def steering_prompt
-    settings&.dig('steering_prompt')
-  end
-
-  def sampling_params
-    settings&.dig('sampling') || {}
-  end
+  # Conversation type predicates
+  def director_chat? = conversation_type == 'director'
+  def parallel_chat? = conversation_type == 'parallel'
 
   def update_settings!(new_settings)
     update!(settings: (settings || {}).merge(new_settings))
+  end
+
+  # Generate title after first user-assistant exchange (2 messages)
+  def maybe_generate_title!
+    return if title.present?
+    return if messages.count < 2
+
+    GenerateTitleJob.perform_async(id)
   end
 
   # --- Adjuncts ---
@@ -100,4 +112,10 @@ class Conversation < ApplicationRecord
 
   # Delegate common operations to facade
   delegate :chat, :retry_last, :edit_message, :usage_summary, :status, to: :facade
+
+  private
+
+  def read_setting(key, default = nil)
+    settings&.dig(key.to_s) || default
+  end
 end

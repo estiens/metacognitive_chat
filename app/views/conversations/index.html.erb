@@ -1,36 +1,240 @@
-<div class="max-w-4xl mx-auto p-6">
-  <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-gray-800">Conversations</h1>
-    <%= link_to "New Chat", new_conversation_path, 
-        class: "bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700" %>
-  </div>
+<div class="flex h-screen max-h-screen overflow-hidden bg-base-200"
+     data-controller="sidebar">
 
-  <div class="space-y-3">
-    <% @conversations.each do |conversation| %>
-      <%= link_to conversation_path(conversation), 
-          class: "block bg-white rounded-lg shadow p-4 hover:shadow-md transition",
-          data: { turbo_frame: "_top" } do %>
-        <div class="flex justify-between items-start">
-          <div>
-            <h2 class="font-semibold text-gray-800"><%= conversation.title %></h2>
-            <p class="text-sm text-gray-500">
-              <%= conversation.turn_count %> turns
-              <% if conversation.waiting_for_director? %>
-                <span class="ml-2 text-yellow-600">● Processing...</span>
-              <% end %>
-            </p>
+  <!-- Sidebar -->
+  <%= render 'shared/sidebar' %>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Header -->
+    <header class="glass border-b border-base-300 px-4 sm:px-6 py-3 flex-shrink-0 safe-top z-30">
+      <div class="flex justify-between items-center gap-4">
+        <!-- Left: Menu + Branding -->
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile sidebar toggle -->
+          <button class="btn btn-ghost btn-sm btn-circle lg:hidden material-transition bounce-click"
+                  data-action="click->sidebar#open"
+                  aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <!-- Desktop sidebar toggle -->
+          <button class="btn btn-ghost btn-sm btn-circle hidden lg:flex material-transition bounce-click"
+                  data-action="click->sidebar#toggle"
+                  aria-label="Toggle sidebar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-3">
+            <div class="mascot lg:hidden">
+              <div class="mascot-icon w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-material-1 glow-primary">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+              </div>
+            </div>
+            <div class="lg:hidden">
+              <h1 class="text-lg font-semibold gradient-text">MetaCognitive</h1>
+              <p class="text-xs text-base-content/60">AI-Enhanced Conversations</p>
+            </div>
           </div>
-          <span class="text-xs text-gray-400">
-            <%= time_ago_in_words(conversation.updated_at) %> ago
-          </span>
+        </div>
+
+        <!-- Right: Actions -->
+        <div class="flex items-center gap-2">
+          <!-- Theme Toggle -->
+          <div class="tooltip tooltip-bottom" data-tip="Toggle theme">
+            <button onclick="toggleTheme()"
+                    class="btn btn-ghost btn-sm btn-circle material-transition bounce-click"
+                    aria-label="Toggle theme">
+              <svg class="w-4 h-4 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd" />
+              </svg>
+              <svg class="w-4 h-4 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- New Chat Button -->
+          <%= link_to new_conversation_path,
+              class: "btn btn-primary btn-sm gap-2 shadow-material-1 material-transition hover:shadow-material-2 ripple hover-lift" do %>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span class="hidden sm:inline">New Chat</span>
+          <% end %>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="flex-1 overflow-y-auto">
+      <% if @conversations.any? %>
+        <!-- Conversations List (when sidebar is collapsed or on mobile) -->
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h2 class="text-xl font-semibold text-base-content">Your Conversations</h2>
+              <p class="text-sm text-base-content/60 mt-1">Pick up where you left off</p>
+            </div>
+            <div class="badge badge-primary badge-outline">
+              <%= @conversations.count %> chats
+            </div>
+          </div>
+
+          <!-- Conversations Grid -->
+          <div class="grid gap-3">
+            <% @conversations.each do |conversation| %>
+              <%= link_to conversation_path(conversation),
+                  class: "block card bg-base-100 shadow-material-1 conversation-card hover-lift",
+                  data: { turbo_frame: "_top" } do %>
+                <div class="card-body p-4 sm:p-5">
+                  <div class="flex items-start gap-4">
+                    <!-- Avatar/Icon -->
+                    <div class="avatar placeholder flex-shrink-0">
+                      <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 text-primary flex items-center justify-center">
+                        <span class="text-lg font-medium"><%= conversation.title.first.upcase %></span>
+                      </div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-semibold text-base-content truncate"><%= conversation.title %></h3>
+                        <span class="text-xs text-base-content/50 whitespace-nowrap flex-shrink-0">
+                          <%= time_ago_in_words(conversation.updated_at) %>
+                        </span>
+                      </div>
+
+                      <div class="flex items-center gap-3 mt-1.5">
+                        <!-- Turn count badge -->
+                        <div class="badge badge-ghost badge-sm gap-1">
+                          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                          </svg>
+                          <%= conversation.turn_count %> turns
+                        </div>
+
+                        <% if conversation.waiting_for_director? %>
+                          <!-- Processing indicator -->
+                          <div class="badge badge-warning badge-sm gap-1 animate-pulse-soft">
+                            <span class="loading loading-spinner loading-xs"></span>
+                            Processing
+                          </div>
+                        <% elsif conversation.director_interval > 0 %>
+                          <!-- Director enabled indicator -->
+                          <div class="badge badge-outline badge-sm gap-1 opacity-60">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                            </svg>
+                            Meta
+                          </div>
+                        <% end %>
+                      </div>
+                    </div>
+
+                    <!-- Arrow indicator -->
+                    <svg class="w-5 h-5 text-base-content/30 flex-shrink-0 group-hover:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </div>
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% else %>
+        <!-- Empty State - Landing Page -->
+        <div class="flex items-center justify-center min-h-full px-4 py-16">
+          <div class="text-center max-w-lg">
+            <!-- Animated mascot illustration -->
+            <div class="empty-state-illustration mb-8">
+              <div class="mascot inline-block">
+                <div class="mascot-icon w-24 h-24 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-material-3 glow-soft">
+                  <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                  </svg>
+                </div>
+                <!-- Sparkle decorations -->
+                <span class="sparkle" style="top: -8px; right: -8px;"></span>
+                <span class="sparkle" style="top: 50%; right: -12px;"></span>
+                <span class="sparkle" style="bottom: -8px; right: 0;"></span>
+              </div>
+            </div>
+
+            <h1 class="text-3xl font-bold gradient-text mb-3">Welcome to MetaCognitive</h1>
+            <p class="text-base-content/70 mb-2">
+              AI-enhanced conversations with meta-cognitive scaffolding.
+            </p>
+            <p class="text-sm text-base-content/50 mb-8">
+              Our Director periodically compresses context to enable longer, richer dialogues.
+            </p>
+
+            <!-- CTA Button -->
+            <%= link_to new_conversation_path,
+                class: "btn btn-primary btn-lg gap-3 shadow-material-2 ripple hover-lift" do %>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              Start Your First Chat
+            <% end %>
+
+            <!-- Feature highlights -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-12">
+              <div class="card bg-base-100 shadow-material-1 card-gradient">
+                <div class="card-body p-4 items-center text-center">
+                  <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
+                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                  </div>
+                  <h3 class="font-medium text-sm text-base-content">Rich Dialogue</h3>
+                  <p class="text-xs text-base-content/60">Deep, contextual conversations</p>
+                </div>
+              </div>
+
+              <div class="card bg-base-100 shadow-material-1 card-gradient">
+                <div class="card-body p-4 items-center text-center">
+                  <div class="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center mb-2">
+                    <svg class="w-5 h-5 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                  </div>
+                  <h3 class="font-medium text-sm text-base-content">Meta-cognition</h3>
+                  <p class="text-xs text-base-content/60">Director compresses context</p>
+                </div>
+              </div>
+
+              <div class="card bg-base-100 shadow-material-1 card-gradient">
+                <div class="card-body p-4 items-center text-center">
+                  <div class="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center mb-2">
+                    <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                  </div>
+                  <h3 class="font-medium text-sm text-base-content">Fast & Smart</h3>
+                  <p class="text-xs text-base-content/60">Streaming responses</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Keyboard shortcut hint -->
+            <div class="mt-8 kbd-hint justify-center">
+              <span>Pro tip:</span>
+              <kbd class="kbd kbd-xs">Cmd</kbd>
+              <span>+</span>
+              <kbd class="kbd kbd-xs">B</kbd>
+              <span>toggles the sidebar</span>
+            </div>
+          </div>
         </div>
       <% end %>
-    <% end %>
-
-    <% if @conversations.empty? %>
-      <div class="text-center py-12 text-gray-500">
-        No conversations yet. Start a new chat!
-      </div>
-    <% end %>
+    </div>
   </div>
 </div>

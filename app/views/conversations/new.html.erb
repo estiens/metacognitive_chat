@@ -1,25 +1,307 @@
-<div class="max-w-lg mx-auto p-6">
-  <h1 class="text-2xl font-bold text-gray-800 mb-6">New Conversation</h1>
+<div class="flex h-screen max-h-screen overflow-hidden bg-base-200"
+     data-controller="sidebar">
 
-  <%= form_with model: @conversation, class: "space-y-4" do |f| %>
-    <div>
-      <%= f.label :title, class: "block text-sm font-medium text-gray-700" %>
-      <%= f.text_field :title, 
-          class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border",
-          placeholder: "My Chat" %>
-    </div>
+  <!-- Sidebar -->
+  <%= render 'shared/sidebar' %>
 
-    <div>
-      <%= f.label :system_prompt, "System Prompt (optional)", class: "block text-sm font-medium text-gray-700" %>
-      <%= f.text_area :system_prompt, 
-          rows: 3,
-          class: "mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border",
-          placeholder: "You are a helpful assistant..." %>
-    </div>
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0">
 
-    <div class="flex gap-3">
-      <%= f.submit "Create", class: "bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 cursor-pointer" %>
-      <%= link_to "Cancel", conversations_path, class: "px-4 py-2 text-gray-600 hover:text-gray-800" %>
+    <!-- Header -->
+    <header class="glass border-b border-base-300 px-4 sm:px-6 py-3 flex-shrink-0 safe-top z-30">
+      <div class="flex justify-between items-center gap-4">
+        <!-- Left: Menu + Title -->
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Mobile sidebar toggle -->
+          <button class="btn btn-ghost btn-sm btn-circle lg:hidden material-transition bounce-click"
+                  data-action="click->sidebar#open"
+                  aria-label="Open menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <!-- Desktop sidebar toggle -->
+          <button class="btn btn-ghost btn-sm btn-circle hidden lg:flex material-transition bounce-click"
+                  data-action="click->sidebar#toggle"
+                  aria-label="Toggle sidebar">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16" />
+            </svg>
+          </button>
+
+          <div>
+            <h1 class="text-lg font-semibold text-base-content">New Conversation</h1>
+            <p class="text-xs text-base-content/60">Start a new AI-enhanced dialogue</p>
+          </div>
+        </div>
+
+        <!-- Right: Actions -->
+        <div class="flex items-center gap-2">
+          <!-- Theme Toggle -->
+          <div class="tooltip tooltip-bottom" data-tip="Toggle theme">
+            <button onclick="toggleTheme()"
+                    class="btn btn-ghost btn-sm btn-circle material-transition bounce-click"
+                    aria-label="Toggle theme">
+              <svg class="w-4 h-4 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd" />
+              </svg>
+              <svg class="w-4 h-4 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Form -->
+    <div class="flex-1 overflow-y-auto">
+      <div class="max-w-2xl mx-auto px-4 sm:px-6 py-6">
+        <div class="card bg-base-100 shadow-material-2 card-gradient">
+          <div class="card-body p-5 sm:p-6">
+            <%= form_with model: @conversation, class: "space-y-5", data: { controller: "chat-type" } do |f| %>
+
+              <!-- Chat Type Selection -->
+              <div class="form-control">
+                <label class="label">
+                  <span class="label-text font-medium">Chat Type</span>
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <!-- Director Chat Card -->
+                  <label class="cursor-pointer">
+                    <%= f.radio_button :conversation_type, 'director',
+                        class: 'hidden peer',
+                        checked: true,
+                        data: { action: 'chat-type#toggle' } %>
+                    <div class="card bg-base-200 h-full transition-all peer-checked:ring-2 peer-checked:ring-primary peer-checked:bg-primary/10 hover:bg-base-300">
+                      <div class="card-body p-4">
+                        <div class="flex items-start gap-3">
+                          <div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <h3 class="font-semibold text-base-content">Director Chat</h3>
+                            <p class="text-xs text-base-content/60 mt-1">Single model with smart context compression for long conversations</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </label>
+
+                  <!-- Parallel Chat Card -->
+                  <label class="cursor-pointer">
+                    <%= f.radio_button :conversation_type, 'parallel',
+                        class: 'hidden peer',
+                        data: { action: 'chat-type#toggle' } %>
+                    <div class="card bg-base-200 h-full transition-all peer-checked:ring-2 peer-checked:ring-secondary peer-checked:bg-secondary/10 hover:bg-base-300">
+                      <div class="card-body p-4">
+                        <div class="flex items-start gap-3">
+                          <div class="w-10 h-10 rounded-lg bg-secondary/20 flex items-center justify-center flex-shrink-0">
+                            <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+                            </svg>
+                          </div>
+                          <div>
+                            <h3 class="font-semibold text-base-content">Parallel Chat</h3>
+                            <p class="text-xs text-base-content/60 mt-1">Compare responses from multiple models side-by-side</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="divider my-2"></div>
+
+              <!-- Title Field (Optional) -->
+              <div class="form-control">
+                <%= f.label :title, class: "label" do %>
+                  <span class="label-text font-medium">Conversation Title</span>
+                  <span class="label-text-alt text-base-content/50">Optional - auto-generated if blank</span>
+                <% end %>
+                <div class="relative">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                    </svg>
+                  </span>
+                  <%= f.text_field :title,
+                      class: "input input-bordered w-full pl-11 focus:input-primary input-glow material-transition",
+                      placeholder: "Leave blank for auto-generated title",
+                      autofocus: true %>
+                </div>
+              </div>
+
+              <!-- System Prompt Field (for Actor) -->
+              <div class="form-control">
+                <%= f.label :system_prompt, class: "label" do %>
+                  <span class="label-text font-medium">System Prompt</span>
+                  <span class="label-text-alt text-base-content/50">Sets AI personality</span>
+                <% end %>
+                <div class="relative">
+                  <%= f.text_area :system_prompt,
+                      rows: 3,
+                      class: "textarea textarea-bordered w-full focus:textarea-primary input-glow material-transition resize-none text-sm",
+                      placeholder: Conversation::DEFAULT_SYSTEM_PROMPT.strip %>
+                </div>
+                <label class="label">
+                  <span class="label-text-alt text-base-content/50">Leave blank to use the default prompt shown above</span>
+                </label>
+              </div>
+
+              <!-- Director Chat Options -->
+              <div data-chat-type-target="directorOptions">
+                <!-- Model Selection -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <!-- Actor Model -->
+                  <div class="form-control">
+                    <%= f.label :actor_model, class: "label" do %>
+                      <span class="label-text font-medium">Chat Model</span>
+                    <% end %>
+                    <%= f.select :actor_model,
+                        options_for_select(
+                          ModelsConfig.actor_models.map { |m| [m['name'], m['id']] },
+                          current_user.preferences&.dig('default_model') || ModelsConfig.default_actor_model
+                        ),
+                        {},
+                        class: "select select-bordered w-full focus:select-primary" %>
+                  </div>
+
+                  <!-- Director Model -->
+                  <div class="form-control">
+                    <%= f.label :director_model, class: "label" do %>
+                      <span class="label-text font-medium">Director Model</span>
+                    <% end %>
+                    <%= f.select :director_model,
+                        options_for_select(
+                          ModelsConfig.director_models.map { |m| [m['name'], m['id']] },
+                          current_user.preferences&.dig('default_director_model') || ModelsConfig.default_director_model
+                        ),
+                        {},
+                        class: "select select-bordered w-full focus:select-primary" %>
+                  </div>
+                </div>
+
+                <!-- Divider -->
+                <div class="divider text-xs text-base-content/40 my-2">Advanced Options</div>
+
+                <!-- Advanced Settings Collapse -->
+                <div class="collapse collapse-arrow bg-base-200 rounded-lg hover-lift">
+                  <input type="checkbox" class="peer" />
+                  <div class="collapse-title text-sm font-medium flex items-center gap-2 py-3">
+                    <svg class="w-4 h-4 text-warning animate-float" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                    Meta-cognitive Settings
+                  </div>
+                  <div class="collapse-content px-4 space-y-4">
+
+                    <!-- Director Interval -->
+                    <div class="form-control">
+                      <%= f.label :director_interval, class: "label" do %>
+                        <span class="label-text font-medium">Steering Interval</span>
+                        <span class="label-text-alt text-base-content/50">Turns between summaries</span>
+                      <% end %>
+                      <div class="flex items-center gap-3">
+                        <%= f.number_field :director_interval,
+                            value: 5,
+                            min: 0,
+                            max: 50,
+                            class: "input input-bordered w-24 focus:input-primary text-center" %>
+                        <span class="text-sm text-base-content/60">turns (0 = disabled)</span>
+                      </div>
+                      <label class="label">
+                        <span class="label-text-alt text-base-content/50">Director compresses context every N turns for long conversations</span>
+                      </label>
+                    </div>
+
+                    <!-- Steering Prompt (for Director) -->
+                    <div class="form-control">
+                      <%= f.label :steering_prompt, class: "label" do %>
+                        <span class="label-text font-medium">Director Steering Prompt</span>
+                      <% end %>
+                      <div class="relative">
+                        <%= f.text_area :steering_prompt,
+                            rows: 3,
+                            class: "textarea textarea-bordered w-full focus:textarea-primary input-glow material-transition resize-none text-sm",
+                            placeholder: Conversation::DEFAULT_STEERING_PROMPT.strip %>
+                      </div>
+                      <label class="label">
+                        <span class="label-text-alt text-base-content/50">Instructions for how the Director should summarize and steer the conversation</span>
+                      </label>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+              <!-- Parallel Chat Options -->
+              <div data-chat-type-target="parallelOptions" class="hidden space-y-4">
+                <div class="form-control">
+                  <label class="label">
+                    <span class="label-text font-medium">Model Combination</span>
+                  </label>
+                  <%= f.select :parallel_models_preset,
+                      options_for_select(
+                        [
+                          ['Qualitative vs Quantitative', 'qualitative_quantitative'],
+                          ['Multi-Provider (Claude + GPT + Gemini)', 'multi_provider'],
+                          ['Fast vs Thorough', 'fast_thorough']
+                        ],
+                        current_user.preferences&.dig('parallel_models_preset') || 'qualitative_quantitative'
+                      ),
+                      {},
+                      class: "select select-bordered w-full focus:select-secondary" %>
+                  <label class="label">
+                    <span class="label-text-alt text-base-content/50">Choose which models will respond to your messages</span>
+                  </label>
+                </div>
+
+                <div class="alert alert-info">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  <span class="text-sm">Parallel chat queries multiple models simultaneously and shows responses side-by-side for comparison.</span>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="flex flex-col sm:flex-row gap-3 pt-4">
+                <%= f.submit "Start Conversation",
+                    class: "btn btn-primary shadow-material-1 material-transition hover:shadow-material-2 ripple hover-lift flex-1 gap-2" %>
+                <%= link_to conversations_path,
+                    class: "btn btn-ghost material-transition bounce-click",
+                    data: { turbo_frame: "_top" } do %>
+                  Cancel
+                <% end %>
+              </div>
+
+            <% end %>
+          </div>
+        </div>
+
+        <!-- Tips Card -->
+        <div class="card bg-gradient-to-br from-primary/5 to-secondary/5 mt-6 shadow-material-1">
+          <div class="card-body p-4">
+            <h3 class="text-sm font-medium text-base-content flex items-center gap-2">
+              <svg class="w-4 h-4 text-primary animate-sparkle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Tips for better conversations
+            </h3>
+            <ul class="text-xs text-base-content/70 space-y-1 mt-2 ml-6 list-disc">
+              <li>Leave the title blank and we'll generate one based on your first messages</li>
+              <li>System prompts define the AI's expertise, tone, or constraints</li>
+              <li>The Director compresses context periodically to maintain coherence in long chats</li>
+              <li>Default settings work well for most conversations</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
-  <% end %>
+  </div>
 </div>

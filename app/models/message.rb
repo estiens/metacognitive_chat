@@ -6,7 +6,12 @@ class Message < ApplicationRecord
   has_one :original_query, class_name: 'MultiPerspectiveQuery', foreign_key: 'original_message_id'
 
   validates :role, presence: true, inclusion: { in: %w[system user assistant tool] }
-  validates :content, presence: true
+  validates :content, presence: true, unless: :streaming_assistant?
+
+  # Assistant messages can be created with empty content for streaming
+  def streaming_assistant?
+    role == 'assistant' && content.blank?
+  end
 
   after_create :update_conversation_token_count
   after_create :trigger_meta_loops
@@ -14,6 +19,7 @@ class Message < ApplicationRecord
   scope :chronological, -> { order(:created_at) }
   scope :user_messages, -> { where(role: 'user') }
   scope :assistant_messages, -> { where(role: 'assistant') }
+  scope :not_superseded, -> { where("metadata->>'superseded' IS NULL OR metadata->>'superseded' != 'true'") }
 
   def estimate_tokens
     # Rough estimate: ~4 characters per token for English
@@ -37,8 +43,8 @@ class Message < ApplicationRecord
   private
 
   def update_conversation_token_count
-    self.token_count ||= estimate_tokens
-    save! if token_count_changed?
+    # Set token count if not already set, using update_column to avoid callbacks
+    update_column(:token_count, estimate_tokens) if token_count.nil?
     conversation.update_token_count!
   end
 

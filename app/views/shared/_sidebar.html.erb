@@ -1,0 +1,192 @@
+<%# Sidebar for conversation navigation
+    Expects: @conversations, @current_conversation (optional) %>
+
+<%# Mobile Overlay %>
+<div class="sidebar-overlay hidden lg:hidden"
+     data-sidebar-target="overlay"
+     data-action="click->sidebar#closeOnOverlay"></div>
+
+<%# Sidebar %>
+<aside class="sidebar sidebar-collapsed lg:sidebar-expanded flex flex-col bg-base-100 border-r border-base-300 h-full"
+       data-sidebar-target="sidebar">
+
+  <%# Header %>
+  <div class="flex-shrink-0 p-4 border-b border-base-300">
+    <div class="flex items-center justify-between">
+      <%# Logo %>
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+        </div>
+        <div class="hidden sm:block">
+          <h1 class="text-lg font-semibold text-base-content">MetaCog</h1>
+          <p class="text-xs text-base-content/70">Chat with memory</p>
+        </div>
+      </div>
+
+      <%# Close button - visible on all screens %>
+      <button class="btn btn-ghost btn-sm btn-circle"
+              data-action="click->sidebar#toggle"
+              aria-label="Close sidebar">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <%# New Chat Button %>
+    <%= link_to new_conversation_path,
+        class: "btn btn-primary btn-sm w-full mt-4 gap-2",
+        data: { turbo_frame: "_top" } do %>
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      New Chat
+    <% end %>
+  </div>
+
+  <%# Conversations List %>
+  <div class="flex-1 overflow-y-auto py-2">
+    <% if @conversations.present? %>
+      <div class="px-2">
+        <p class="px-3 py-2 text-xs font-medium text-base-content/70 uppercase tracking-wider">
+          Recent Chats
+        </p>
+
+        <nav class="space-y-1" aria-label="Conversations">
+          <% @conversations.limit(20).each do |conversation| %>
+            <% is_active = @current_conversation&.id == conversation.id %>
+            <%= link_to conversation_path(conversation),
+                class: "sidebar-item group #{'active' if is_active}",
+                "aria-current": (is_active ? "page" : nil),
+                data: {
+                  turbo_frame: "_top",
+                  conversation_id: conversation.id
+                } do %>
+              <%# Avatar %>
+              <div class="flex-shrink-0 w-8 h-8 rounded-lg <%= conversation.parallel_chat? ? 'bg-secondary/20' : 'bg-base-300' %> flex items-center justify-center mr-3">
+                <% if conversation.parallel_chat? %>
+                  <svg class="w-4 h-4 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
+                  </svg>
+                <% else %>
+                  <span class="text-xs font-medium text-base-content"><%= (conversation.title || 'U').first.upcase %></span>
+                <% end %>
+              </div>
+
+              <%# Content %>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-medium text-base-content truncate">
+                    <%= conversation.title || 'Untitled' %>
+                  </p>
+                  <% if conversation.parallel_chat? %>
+                    <span class="badge badge-xs badge-secondary">Multi</span>
+                  <% end %>
+                </div>
+                <p class="text-xs text-base-content/70">
+                  <% if is_active %>
+                    <span class="text-success">Active now</span>
+                  <% else %>
+                    <%= pluralize(conversation.turn_count, 'message') %> &middot; <%= time_ago_in_words(conversation.updated_at) %> ago
+                  <% end %>
+                </p>
+              </div>
+
+              <%# Status indicators with text alternatives %>
+              <div class="flex-shrink-0 ml-2">
+                <% if conversation.waiting_for_director? %>
+                  <span class="inline-flex items-center gap-1 text-xs text-warning">
+                    <span class="w-2 h-2 rounded-full bg-warning animate-pulse" aria-hidden="true"></span>
+                    <span class="sr-only">Processing</span>
+                  </span>
+                <% elsif is_active %>
+                  <span class="inline-flex items-center gap-1 text-xs text-success">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span class="sr-only">Current conversation</span>
+                  </span>
+                <% end %>
+              </div>
+            <% end %>
+          <% end %>
+        </nav>
+      </div>
+    <% else %>
+      <%# Empty state %>
+      <div class="flex flex-col items-center justify-center h-full px-4 text-center">
+        <div class="w-12 h-12 rounded-full bg-base-300 flex items-center justify-center mb-3">
+          <svg class="w-6 h-6 text-base-content/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+        </div>
+        <p class="text-sm text-base-content/70">No chats yet</p>
+        <p class="text-xs text-base-content/50 mt-1">Start a new conversation</p>
+      </div>
+    <% end %>
+  </div>
+
+  <%# Footer with User Menu %>
+  <div class="flex-shrink-0 p-4 border-t border-base-300">
+    <div class="flex items-center gap-3">
+      <%# User Avatar %>
+      <div class="avatar placeholder">
+        <div class="bg-primary text-primary-content rounded-full w-9">
+          <span class="text-sm font-medium"><%= current_user.name.first.upcase %></span>
+        </div>
+      </div>
+
+      <%# User Info - hidden on small screens %>
+      <div class="flex-1 min-w-0 hidden sm:block">
+        <p class="text-sm font-medium text-base-content truncate"><%= current_user.name %></p>
+        <p class="text-xs text-base-content/50 truncate"><%= current_user.email %></p>
+      </div>
+
+      <%# Dropdown Menu %>
+      <div class="dropdown dropdown-top dropdown-end">
+        <button tabindex="0" class="btn btn-ghost btn-sm btn-circle">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+          </svg>
+        </button>
+        <ul tabindex="0" class="dropdown-content menu bg-base-200 rounded-box w-48 p-2 shadow-lg z-50">
+          <li>
+            <%= link_to settings_path do %>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              Settings
+            <% end %>
+          </li>
+          <li>
+            <button onclick="toggleTheme()" class="flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+              </svg>
+              Toggle Theme
+            </button>
+          </li>
+          <div class="divider my-1"></div>
+          <li>
+            <%= link_to destroy_user_session_path, data: { turbo_method: :delete }, class: "text-error" do %>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              Sign out
+            <% end %>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <%# Keyboard hint - always at bottom %>
+    <div class="hidden sm:flex items-center justify-center gap-1 text-xs text-base-content/40 mt-3">
+      <kbd class="kbd kbd-xs">Cmd</kbd>
+      <span>+</span>
+      <kbd class="kbd kbd-xs">B</kbd>
+      <span class="ml-1">to toggle</span>
+    </div>
+  </div>
+</aside>

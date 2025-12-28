@@ -11,27 +11,21 @@
 class DirectorService
   attr_reader :conversation
 
-  DIRECTOR_PROMPT = <<~PROMPT.freeze
-    You are a conversation director. Your job is to compress the conversation history#{' '}
-    and provide any necessary steering for the assistant.
+  DIRECTOR_PROMPT = <<~PROMPT
+    You are a conversation director. Your job is to compress the conversation history and provide any necessary steering for the assistant.
 
     ## Your Output
 
-    Produce a context summary that will be given to the assistant before it sees#{' '}
-    the most recent messages. This summary should:
+    Produce a context summary that will be given to the assistant before it sees the most recent messages. This summary should:
 
-    1. **Capture key information**: Important facts, decisions, user preferences,#{' '}
-       and context that the assistant needs to remember
-    2. **Note the conversation trajectory**: What is the user trying to accomplish?#{' '}
-       What progress has been made?
-    3. **Include steering if needed**: If the conversation is going off-track or#{' '}
-       the assistant needs guidance, include brief notes
+    1. **Capture key information**: Important facts, decisions, user preferences, and context that the assistant needs to remember
+    2. **Note the conversation trajectory**: What is the user trying to accomplish? What progress has been made?
+    3. **Include steering if needed**: If the conversation is going off-track or the assistant needs guidance, include brief notes
 
     ## Format
 
     Write in second person ("You have been discussing...", "The user wants...").
-    Be concise but complete. The assistant will only see this summary plus the#{' '}
-    last few messages, so don't omit important context.
+    Be concise but complete. The assistant will only see this summary plus the last few messages, so don't omit important context.
 
     If steering is needed, add a section like:
     **Note:** [your guidance here]

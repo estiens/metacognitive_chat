@@ -11,6 +11,7 @@ class ContextSnapshot < ApplicationRecord
 
   # Alias for convenience
   alias_attribute :content, :compressed_context
+  alias_attribute :metadata, :key_points
 
   # The content contains:
   # - Compressed history from director
@@ -29,8 +30,26 @@ class ContextSnapshot < ApplicationRecord
   def mark_failed!(error)
     update!(
       status: :failed,
-      key_points: (key_points || []) + ["Error: #{error}"],
+      key_points: (key_points || {}).merge('error' => error, 'failed_at' => Time.current.iso8601),
       completed_at: Time.current
     )
+  end
+
+  # Update heartbeat to show job is still alive
+  def touch_heartbeat!
+    update_column(:heartbeat_at, Time.current)
+  end
+
+  # Check if snapshot appears stuck (no heartbeat for threshold)
+  def stuck?(threshold: 5.minutes)
+    return false unless processing?
+
+    last_activity = heartbeat_at || created_at
+    last_activity < threshold.ago
+  end
+
+  # Mark as failed due to being stuck
+  def mark_stuck!
+    mark_failed!("Job timed out - no heartbeat for 5+ minutes")
   end
 end

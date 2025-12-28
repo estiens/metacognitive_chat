@@ -1,16 +1,54 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="light">
 <head>
   <title>MetaCognitive Chat</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
   <meta name="turbo-cache-control" content="no-preview">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#6366f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e1b4b" media="(prefers-color-scheme: dark)">
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
-  
-  <script src="https://cdn.tailwindcss.com"></script>
-  <%= javascript_importmap_tags %>
+
+  <!-- DaisyUI CSS (component library built on Tailwind) -->
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet" type="text/css" />
+
+  <!-- Rails-compiled Tailwind CSS -->
+  <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Theme detection script (runs before body renders) -->
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('theme');
+      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = savedTheme || (systemDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
+  <%= javascript_include_tag "application", "data-turbo-track": "reload", type: "module" %>
 </head>
-<body class="bg-gray-100 min-h-screen">
-  <%= yield %>
+<body class="font-sans antialiased min-h-screen bg-base-200 text-base-content <%= 'turbo-native' if defined?(turbo_native_app?) && turbo_native_app? %>">
+  <main class="safe-bottom min-h-screen">
+    <%= yield %>
+  </main>
+
+  <!-- Theme toggle function -->
+  <script>
+    window.toggleTheme = function() {
+      const html = document.documentElement;
+      const current = html.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+  </script>
 </body>
 </html>

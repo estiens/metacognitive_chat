@@ -4,7 +4,8 @@ require 'rails_helper'
 
 RSpec.describe Conversation, type: :model do
   describe 'validations' do
-    it { is_expected.to validate_presence_of(:title) }
+    # Title is now optional - auto-generated if blank
+    it { is_expected.not_to validate_presence_of(:title) }
   end
 
   describe 'associations' do
@@ -31,12 +32,12 @@ RSpec.describe Conversation, type: :model do
         expect(conversation.recent_messages_count).to eq(5)
       end
 
-      it 'returns default director_model' do
-        expect(conversation.director_model).to eq('anthropic/claude-3-haiku')
+      it 'returns default director_model from config' do
+        expect(conversation.director_model).to eq(ModelsConfig.default_director_model)
       end
 
-      it 'returns default actor_model' do
-        expect(conversation.actor_model).to eq('anthropic/claude-3.5-sonnet')
+      it 'returns default actor_model from config' do
+        expect(conversation.actor_model).to eq(ModelsConfig.default_actor_model)
       end
     end
 

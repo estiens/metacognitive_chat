@@ -1,8 +1,123 @@
-<div class="flex <%= message.role == 'user' ? 'justify-end' : 'justify-start' %>" id="message_<%= message.id %>">
-  <div class="max-w-2xl rounded-lg px-4 py-3 <%= message.role == 'user' ? 'bg-blue-600 text-white' : 'bg-white shadow' %>">
-    <div class="text-sm whitespace-pre-wrap" id="message_<%= message.id %>_content"><%= message.content %></div>
-    <div class="text-xs mt-1 <%= message.role == 'user' ? 'text-blue-200' : 'text-gray-400' %>">
-      <%= message.created_at.strftime("%H:%M") %>
+<%# Chat message bubble %>
+<% is_user = message.role == 'user' %>
+<% is_system = message.role == 'system' %>
+<% is_tool = message.role == 'tool' %>
+<% is_parallel = message.metadata&.dig('parallel') == true %>
+
+<div id="message_<%= message.id %>"
+     class="<%= is_user ? 'animate-slide-in-right' : 'animate-slide-in-left' %>">
+
+  <% if is_parallel %>
+    <%# Parallel message - rendered as a card %>
+    <div class="my-2">
+      <div class="card bg-base-100 shadow-sm border border-base-300">
+        <div class="card-body p-4">
+          <%# Model Label Header %>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="badge badge-sm badge-secondary">
+              <%= message.metadata&.dig('model_label') || 'Model' %>
+            </span>
+            <% if message.metadata&.dig('status') == 'error' %>
+              <span class="badge badge-xs badge-error">Error</span>
+            <% elsif message.content.blank? %>
+              <span class="loading loading-dots loading-xs text-secondary"
+                    id="parallel-loading-<%= message.id %>"></span>
+            <% end %>
+          </div>
+
+          <%# Content Area %>
+          <div class="prose prose-sm max-w-none" id="parallel-content-<%= message.id %>">
+            <% if message.content.present? %>
+              <div id="message_<%= message.id %>_content"><%= simple_format(message.content) %></div>
+            <% else %>
+              <span class="text-base-content/50 italic">Waiting for response...</span>
+            <% end %>
+          </div>
+
+          <%# Footer %>
+          <div class="text-[10px] text-base-content/50 mt-2 flex items-center gap-2">
+            <time><%= message.created_at.strftime("%H:%M") %></time>
+            <% if message.token_count.present? %>
+              <span class="opacity-60"><%= message.token_count %> tok</span>
+            <% end %>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
+
+  <% elsif is_system %>
+    <%# System messages - centered, subtle %>
+    <div class="flex justify-center my-4">
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-base-300 text-base-content/80 text-xs">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span id="message_<%= message.id %>_content"><%= message.content %></span>
+      </div>
+    </div>
+
+  <% elsif is_tool %>
+    <%# Tool messages - code-like %>
+    <div class="flex justify-start my-2">
+      <div class="max-w-[85%] sm:max-w-[75%]">
+        <div class="flex items-center gap-2 mb-1">
+          <svg class="w-3.5 h-3.5 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+          <span class="text-xs text-base-content/70 font-medium">Tool Response</span>
+        </div>
+        <div class="bg-base-300 rounded-xl p-3 border border-base-content/10">
+          <pre class="text-xs text-base-content whitespace-pre-wrap font-mono overflow-x-auto" id="message_<%= message.id %>_content"><%= message.content %></pre>
+        </div>
+        <time class="text-[11px] text-base-content/60 mt-1 ml-1 block">
+          <%= message.created_at.strftime("%H:%M") %>
+        </time>
+      </div>
+    </div>
+
+  <% else %>
+    <%# User and Assistant messages %>
+    <div class="chat <%= is_user ? 'chat-end' : 'chat-start' %> py-1">
+      <%# Avatar - no labels needed, avatar is sufficient %>
+      <div class="chat-image avatar">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full <%= is_user ? 'bg-primary' : 'bg-base-300' %> flex items-center justify-center">
+          <% if is_user %>
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-primary-content" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          <% else %>
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 text-base-content" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+          <% end %>
+        </div>
+      </div>
+
+      <%# Message Bubble %>
+      <div class="chat-bubble <%= is_user ? 'chat-bubble-primary' : 'bg-base-100 text-base-content border border-base-300' %> max-w-[85%] sm:max-w-[75%]">
+        <div class="text-sm whitespace-pre-wrap break-words leading-relaxed" id="message_<%= message.id %>_content"><%= message.content %></div>
+      </div>
+
+      <%# Footer with timestamp and metadata %>
+      <div class="chat-footer text-[10px] text-base-content/50 mt-0.5 flex items-center gap-2 flex-wrap">
+        <time><%= message.created_at.strftime("%H:%M") %></time>
+        <% unless is_user %>
+          <% if message.metadata.present? %>
+            <% model_id = message.metadata['model_id'] %>
+            <% response_time = message.metadata['response_time_ms'] %>
+            <% tokens = message.token_count || message.metadata['completion_tokens'] %>
+            <% if model_id %>
+              <span class="opacity-60"><%= model_id.to_s.split('/').last %></span>
+            <% end %>
+            <% if tokens %>
+              <span class="opacity-60"><%= tokens %> tok</span>
+            <% end %>
+            <% if response_time %>
+              <span class="opacity-60"><%= (response_time / 1000.0).round(1) %>s</span>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
 </div>

@@ -34,10 +34,18 @@ class ChatChannel < ApplicationCable::Channel
                  })
   end
 
-  # Broadcast that director has started
-  def self.broadcast_director_started(conversation)
+  # Broadcast that director job has been enqueued (immediate feedback)
+  def self.broadcast_director_enqueued(conversation)
     broadcast_to(conversation, {
-                   type: 'director_started'
+                   type: 'director_enqueued'
+                 })
+  end
+
+  # Broadcast that director has started processing
+  def self.broadcast_director_started(conversation, snapshot_id: nil)
+    broadcast_to(conversation, {
+                   type: 'director_started',
+                   snapshot_id: snapshot_id
                  })
   end
 
@@ -45,6 +53,30 @@ class ChatChannel < ApplicationCable::Channel
   def self.broadcast_director_completed(conversation)
     broadcast_to(conversation, {
                    type: 'director_completed'
+                 })
+  end
+
+  # Broadcast that director has failed (sanitized message only)
+  def self.broadcast_director_failed(conversation, message: nil)
+    broadcast_to(conversation, {
+                   type: 'director_failed',
+                   message: message || 'Director processing failed'
+                 })
+  end
+
+  # Broadcast a generic error to the conversation (sanitized)
+  def self.broadcast_error(conversation, message:, error_code: nil)
+    broadcast_to(conversation, {
+                   type: 'error',
+                   message: message,
+                   error_code: error_code
+                 })
+  end
+
+  # Broadcast that chat is ready (after any blocking operation)
+  def self.broadcast_chat_ready(conversation)
+    broadcast_to(conversation, {
+                   type: 'chat_ready'
                  })
   end
 end

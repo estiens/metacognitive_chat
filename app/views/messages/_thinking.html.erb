@@ -1,0 +1,31 @@
+<%# Thinking indicator that shows while waiting for AI response %>
+<div id="message_<%= message.id %>" class="animate-slide-in-left">
+  <div class="chat chat-start py-1">
+    <%# Avatar %>
+    <div class="chat-image avatar">
+      <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-secondary/20 to-accent/20 flex items-center justify-center shadow-material-1">
+        <svg class="w-4 h-4 sm:w-5 sm:h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+        </svg>
+      </div>
+    </div>
+
+    <%# Header %>
+    <div class="chat-header text-xs text-base-content/60 mb-0.5">
+      Assistant
+    </div>
+
+    <%# Thinking Bubble %>
+    <div class="chat-bubble bg-base-100 text-base-content shadow-material-1 max-w-[85%] sm:max-w-[75%]" data-streaming="true">
+      <div class="flex items-center gap-2">
+        <span class="loading loading-dots loading-sm text-primary"></span>
+        <span class="text-sm text-base-content/60" id="message_<%= message.id %>_content">Thinking...</span>
+      </div>
+    </div>
+
+    <%# Footer %>
+    <div class="chat-footer text-[10px] text-base-content/40 mt-0.5">
+      now
+    </div>
+  </div>
+</div>

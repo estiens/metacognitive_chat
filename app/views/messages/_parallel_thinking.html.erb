@@ -1,0 +1,26 @@
+<%# Parallel thinking indicators - shows loading cards for each model %>
+<div class="my-4" id="parallel-responses-container">
+  <div class="grid grid-cols-1 md:grid-cols-<%= messages.size %> gap-4">
+    <% messages.each do |message| %>
+      <div class="card bg-base-100 shadow-sm border border-base-300" 
+           id="parallel-message-<%= message.id %>"
+           data-message-id="<%= message.id %>">
+        <div class="card-body p-4">
+          <%# Model Label Header %>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="badge badge-sm badge-secondary">
+              <%= message.metadata&.dig('model_label') || 'Model' %>
+            </span>
+            <span class="loading loading-dots loading-xs text-secondary" 
+                  id="parallel-loading-<%= message.id %>"></span>
+          </div>
+          
+          <%# Content Area %>
+          <div class="prose prose-sm max-w-none" id="parallel-content-<%= message.id %>">
+            <span class="text-base-content/50 italic">Thinking...</span>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

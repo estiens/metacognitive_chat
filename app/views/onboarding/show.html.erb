@@ -1,0 +1,157 @@
+<div class="min-h-screen flex items-center justify-center bg-base-200 p-4">
+  <div class="card w-full max-w-lg bg-base-100 shadow-xl">
+    <div class="card-body">
+
+      <!-- Header -->
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
+          <svg class="w-8 h-8 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+          </svg>
+        </div>
+        <h1 class="text-3xl font-bold text-base-content">Welcome to MetaCog!</h1>
+        <p class="text-base-content/70 mt-2">Let's set up your preferences to get started</p>
+      </div>
+
+      <!-- Step Indicators -->
+      <ul class="steps steps-horizontal w-full mb-8">
+        <li class="step step-primary">Account</li>
+        <li class="step step-primary">Preferences</li>
+        <li class="step">Start</li>
+      </ul>
+
+      <%= form_with url: onboarding_path, method: :patch, class: "space-y-6" do |f| %>
+
+        <!-- Default Models Section -->
+        <div class="space-y-4">
+          <h2 class="text-lg font-semibold flex items-center gap-2">
+            <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            Choose Your Models
+          </h2>
+
+          <div class="grid grid-cols-1 gap-4">
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text font-medium">Preferred Chat Model</span>
+              </label>
+              <%= f.select :default_model,
+                  options_for_select(
+                    ModelsConfig.actor_models.map { |m| [m['name'], m['id']] },
+                    @user.preferences&.dig('default_model') || ModelsConfig.default_actor_model
+                  ),
+                  {},
+                  class: "select select-bordered w-full focus:select-primary" %>
+              <label class="label">
+                <span class="label-text-alt text-base-content/50">Main model for your conversations</span>
+              </label>
+            </div>
+
+            <div class="form-control">
+              <label class="label">
+                <span class="label-text font-medium">Director Model</span>
+              </label>
+              <%= f.select :default_director_model,
+                  options_for_select(
+                    ModelsConfig.director_models.map { |m| [m['name'], m['id']] },
+                    @user.preferences&.dig('default_director_model') || ModelsConfig.default_director_model
+                  ),
+                  {},
+                  class: "select select-bordered w-full focus:select-primary" %>
+              <label class="label">
+                <span class="label-text-alt text-base-content/50">Used for context compression</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Chat Type Section -->
+        <div class="space-y-4">
+          <h2 class="text-lg font-semibold flex items-center gap-2">
+            <svg class="w-5 h-5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            Default Chat Type
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Director Chat Card -->
+            <label class="cursor-pointer">
+              <input type="radio" name="default_chat_type" value="director"
+                     class="hidden peer"
+                     <%= 'checked' if (@user.preferences&.dig('default_chat_type') || 'director') == 'director' %>>
+              <div class="card bg-base-200 h-full transition-all peer-checked:ring-2 peer-checked:ring-primary peer-checked:bg-primary/10 hover:bg-base-300">
+                <div class="card-body p-4">
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                      <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="font-semibold text-base-content">Director Chat</h3>
+                      <p class="text-xs text-base-content/60 mt-1">Single model with smart context compression for long conversations</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </label>
+
+            <!-- Parallel Chat Card -->
+            <label class="cursor-pointer">
+              <input type="radio" name="default_chat_type" value="parallel"
+                     class="hidden peer"
+                     <%= 'checked' if @user.preferences&.dig('default_chat_type') == 'parallel' %>>
+              <div class="card bg-base-200 h-full transition-all peer-checked:ring-2 peer-checked:ring-secondary peer-checked:bg-secondary/10 hover:bg-base-300">
+                <div class="card-body p-4">
+                  <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-secondary/20 flex items-center justify-center flex-shrink-0">
+                      <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="font-semibold text-base-content">Parallel Chat</h3>
+                      <p class="text-xs text-base-content/60 mt-1">Compare responses from multiple models side-by-side</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Parallel Models Preset (shown when parallel is selected) -->
+        <div class="form-control" id="parallel-preset-section">
+          <label class="label">
+            <span class="label-text font-medium">Model Combination for Parallel Chats</span>
+          </label>
+          <%= f.select :parallel_models_preset,
+              options_for_select(
+                [
+                  ['Qualitative vs Quantitative', 'qualitative_quantitative'],
+                  ['Multi-Provider (Claude + GPT + Gemini)', 'multi_provider'],
+                  ['Fast vs Thorough', 'fast_thorough']
+                ],
+                @user.preferences&.dig('parallel_models_preset') || 'qualitative_quantitative'
+              ),
+              {},
+              class: "select select-bordered w-full focus:select-primary" %>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col sm:flex-row gap-3 pt-4">
+          <%= f.submit "Get Started", class: "btn btn-primary flex-1 gap-2" %>
+          <%= link_to skip_onboarding_path, data: { turbo_method: :post }, class: "btn btn-ghost" do %>
+            Skip for now
+          <% end %>
+        </div>
+
+      <% end %>
+
+    </div>
+  </div>
+</div>

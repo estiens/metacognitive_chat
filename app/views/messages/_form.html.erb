@@ -1,27 +1,56 @@
-<% waiting = conversation.waiting_for_director? %>
-<div id="message_form">
-  <%= form_with url: conversation_messages_path(conversation),
-                method: :post,
-                data: {
-                  chat_target: "form",
-                  action: "submit->chat#sendMessage"
-                },
-                class: "flex gap-3" do |f| %>
-    <%= f.text_field :content,
-        placeholder: waiting ? "Director is processing..." : "Type your message...",
-        autocomplete: "off",
-        data: { chat_target: "input" },
-        class: "flex-1 rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:border-blue-500",
-        disabled: waiting %>
-    <%= f.submit "Send",
-        class: "bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 cursor-pointer",
-        disabled: waiting,
-        data: { chat_target: "submit" } %>
-  <% end %>
+<%# Message form - Stimulus owns all interactive state %>
+<% api_missing = !api_key_configured? %>
 
-  <% if waiting %>
-    <p class="text-xs text-yellow-600 mt-2">
-      Director processing - compressing context...
+<div id="message_form" class="flex-shrink-0 border-t border-base-300 bg-base-100/80 backdrop-blur-lg safe-bottom">
+  <div class="max-w-3xl mx-auto p-3 sm:p-4">
+    <% if api_missing %>
+      <div class="alert alert-warning text-sm mb-3 shadow-material-1">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span>API key not configured. Set OPENROUTER_API_KEY in your environment.</span>
+      </div>
+    <% end %>
+
+    <%= form_with url: conversation_messages_path(conversation),
+                  method: :post,
+                  data: {
+                    chat_target: "form",
+                    action: "submit->chat#sendMessage"
+                  },
+                  class: "flex gap-2 sm:gap-3 items-end" do |f| %>
+
+      <%# Text Input - Stimulus controls disabled state via state machine %>
+      <div class="flex-1 relative group">
+        <%= f.text_field :content,
+            placeholder: api_missing ? "API key required..." : "Type a message...",
+            autocomplete: "off",
+            data: { chat_target: "input" },
+            class: "input input-bordered w-full pr-12 focus:input-primary input-glow material-transition text-sm sm:text-base rounded-2xl",
+            disabled: api_missing %>
+
+        <%# Keyboard hint inside input %>
+        <div class="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex kbd-hint opacity-0 group-focus-within:opacity-100 transition-opacity pointer-events-none">
+          <kbd class="kbd kbd-xs">Enter</kbd>
+        </div>
+      </div>
+
+      <%# Send Button %>
+      <%= f.button type: "submit",
+          class: "btn btn-primary btn-circle shadow-material-1 material-transition hover:shadow-material-2 hover:scale-105 ripple flex-shrink-0",
+          disabled: api_missing,
+          data: { chat_target: "submit" } do %>
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+        </svg>
+      <% end %>
+    <% end %>
+
+    <%# Subtle hint text %>
+    <p class="text-[10px] text-base-content/30 mt-2 text-center hidden sm:block">
+      Press <kbd class="kbd kbd-xs">Enter</kbd> to send
+      <span class="mx-2 opacity-50">|</span>
+      <kbd class="kbd kbd-xs">Cmd</kbd>+<kbd class="kbd kbd-xs">B</kbd> for sidebar
     </p>
-  <% end %>
+  </div>
 </div>

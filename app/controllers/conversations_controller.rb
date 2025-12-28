@@ -1,14 +1,17 @@
 # frozen_string_literal: true
 
-class ConversationsController < WebController
+class ConversationsController < ApplicationController
   before_action :set_conversation, only: %i[show]
 
   def index
+    # If there are conversations, redirect to the most recent one
+    # Otherwise show the landing/empty page
     @conversations = current_user.conversations.order(updated_at: :desc)
   end
 
   def show
     @messages = @conversation.messages.order(:created_at)
+    @current_conversation = @conversation # For sidebar highlighting
   end
 
   def new
@@ -16,11 +19,15 @@ class ConversationsController < WebController
   end
 
   def create
-    @conversation = current_user.conversations.create!(conversation_params)
+    @conversation = current_user.conversations.new(base_conversation_params)
+    @conversation.settings = build_settings
+    @conversation.save!
     redirect_to @conversation
   rescue ActiveRecord::RecordInvalid => e
-    @conversation = Conversation.new(conversation_params)
-    flash.now[:alert] = e.message
+    # Re-populate form with the original params for error display
+    @conversation = current_user.conversations.new(base_conversation_params)
+    @conversation.settings = build_settings
+    flash.now[:alert] = e.record.errors.full_messages.join(', ')
     render :new, status: :unprocessable_entity
   end
 
@@ -31,6 +38,24 @@ class ConversationsController < WebController
   end
 
   def conversation_params
-    params.fetch(:conversation, {}).permit(:title, :system_prompt, :director_interval, :actor_model, :director_model)
+    params.fetch(:conversation, {}).permit(:title, :system_prompt, :conversation_type, :steering_prompt, :director_interval, :actor_model, :director_model, :parallel_models_preset)
+  end
+
+  def base_conversation_params
+    params.fetch(:conversation, {}).permit(:title, :system_prompt, :conversation_type)
+  end
+
+  def build_settings
+    settings = {}
+    cp = conversation_params
+
+    # Only store non-default values in settings
+    settings['steering_prompt'] = cp[:steering_prompt] if cp[:steering_prompt].present?
+    settings['director_interval'] = cp[:director_interval].to_i if cp[:director_interval].present?
+    settings['actor_model'] = cp[:actor_model] if cp[:actor_model].present?
+    settings['director_model'] = cp[:director_model] if cp[:director_model].present?
+    settings['parallel_models_preset'] = cp[:parallel_models_preset] if cp[:parallel_models_preset].present?
+
+    settings.presence || {}
   end
 end

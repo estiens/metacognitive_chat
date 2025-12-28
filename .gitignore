@@ -76,3 +76,6 @@ spring/*.pid
 
 # Ignore Sidekiq dump files
 dump.rdb
+
+/app/assets/builds/*
+!/app/assets/builds/.keep
