@@ -1,8 +1,12 @@
 <turbo-frame id="director_panel">
-  <%= render 'context/panel_content', conversation: conversation, snapshots: snapshots, frame_id: 'director_panel' %>
+  <% if conversation.parallel_chat? %>
+    <%= render 'context/parallel_panel_content', conversation: conversation %>
+  <% else %>
+    <%= render 'context/panel_content', conversation: conversation, snapshots: snapshots, frame_id: 'director_panel' %>
+  <% end %>
 </turbo-frame>
 
-<% if triggered %>
+<% if triggered && conversation.director_chat? %>
   <script>
     setTimeout(() => {
       const frame = document.getElementById("director_panel");

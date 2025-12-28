@@ -5,6 +5,24 @@ if gem list --no-installed --exact --silent foreman; then
   gem install foreman
 fi
 
+# Kill any existing processes to ensure clean start
+echo "Cleaning up existing processes..."
+pkill -f "sidekiq" 2>/dev/null || true
+pkill -f "puma.*metacognitive_chat" 2>/dev/null || true
+pkill -f "rails s" 2>/dev/null || true
+
+# Small delay to let processes terminate
+sleep 1
+
+# Run pending migrations if any exist
+echo "Checking for pending migrations..."
+if bundle exec rails db:migrate:status 2>/dev/null | grep -q "down"; then
+  echo "Running pending migrations..."
+  bundle exec rails db:migrate
+else
+  echo "No pending migrations."
+fi
+
 # Default to port 3000 if not specified
 export PORT="${PORT:-3000}"
 

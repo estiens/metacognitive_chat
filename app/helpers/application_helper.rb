@@ -5,6 +5,13 @@ module ApplicationHelper
     ENV['OPENROUTER_API_KEY'].present? || ENV['OPEN_ROUTER_API_KEY'].present?
   end
 
+  # Iconoir icon helper - renders icons using Iconoir CDN
+  # Usage: iconoir("chat-bubble", class: "w-6 h-6 text-primary")
+  def iconoir(name, **attrs)
+    css_classes = attrs.delete(:class) || "w-5 h-5"
+    tag.i(class: ["iconoir-#{name}", css_classes].compact.join(" "), **attrs)
+  end
+
   # Theme toggle button - DRY helper used in sidebar
   def theme_toggle_button(size: :sm)
     btn_class = size == :sm ? "btn btn-ghost btn-sm btn-circle" : "btn btn-ghost btn-circle"
@@ -28,6 +35,17 @@ module ApplicationHelper
           tag.path(d: "M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z")
         end
       ])
+    end
+  end
+
+  # Badge class for parallel chat model status
+  def status_badge_class(status)
+    case status.to_s
+    when 'complete' then 'badge-success'
+    when 'streaming' then 'badge-warning'
+    when 'error' then 'badge-error'
+    when 'pending' then 'badge-info'
+    else 'badge-ghost'
     end
   end
 

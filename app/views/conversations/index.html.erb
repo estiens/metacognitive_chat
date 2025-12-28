@@ -16,26 +16,20 @@
           <button class="btn btn-ghost btn-sm btn-circle lg:hidden material-transition bounce-click"
                   data-action="click->sidebar#open"
                   aria-label="Open menu">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            <%= iconoir("menu", class: "w-5 h-5") %>
           </button>
 
           <!-- Desktop sidebar toggle -->
           <button class="btn btn-ghost btn-sm btn-circle hidden lg:flex material-transition bounce-click"
                   data-action="click->sidebar#toggle"
                   aria-label="Toggle sidebar">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16" />
-            </svg>
+            <%= iconoir("menu", class: "w-5 h-5") %>
           </button>
 
           <div class="flex items-center gap-3">
             <div class="mascot lg:hidden">
               <div class="mascot-icon w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-material-1 glow-primary">
-                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                </svg>
+                <%= iconoir("light-bulb", class: "w-6 h-6 text-white") %>
               </div>
             </div>
             <div class="lg:hidden">
@@ -52,21 +46,15 @@
             <button onclick="toggleTheme()"
                     class="btn btn-ghost btn-sm btn-circle material-transition bounce-click"
                     aria-label="Toggle theme">
-              <svg class="w-4 h-4 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd" />
-              </svg>
-              <svg class="w-4 h-4 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
-              </svg>
+              <%= iconoir("sun-light", class: "w-4 h-4 hidden dark:block") %>
+              <%= iconoir("half-moon", class: "w-4 h-4 block dark:hidden") %>
             </button>
           </div>
 
           <!-- New Chat Button -->
           <%= link_to new_conversation_path,
               class: "btn btn-primary btn-sm gap-2 shadow-material-1 material-transition hover:shadow-material-2 ripple hover-lift" do %>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
+            <%= iconoir("plus", class: "w-4 h-4") %>
             <span class="hidden sm:inline">New Chat</span>
           <% end %>
         </div>
@@ -78,13 +66,49 @@
       <% if @conversations.any? %>
         <!-- Conversations List (when sidebar is collapsed or on mobile) -->
         <div class="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+          <%# Stats Dashboard %>
+          <div class="stats shadow-material-2 bg-base-100 w-full mb-6 grid-cols-2 lg:grid-cols-4">
+            <div class="stat">
+              <div class="stat-figure text-primary">
+                <%= iconoir("chat-bubble", class: "w-8 h-8") %>
+              </div>
+              <div class="stat-title">Total Chats</div>
+              <div class="stat-value text-primary"><%= @conversations.count %></div>
+              <div class="stat-desc">Active conversations</div>
+            </div>
+
+            <div class="stat">
+              <div class="stat-figure text-secondary">
+                <%= iconoir("refresh-double", class: "w-8 h-8") %>
+              </div>
+              <div class="stat-title">Total Turns</div>
+              <div class="stat-value text-secondary"><%= @conversations.sum(&:turn_count) %></div>
+              <div class="stat-desc">Messages exchanged</div>
+            </div>
+
+            <div class="stat">
+              <div class="stat-figure text-accent">
+                <%= iconoir("light-bulb", class: "w-8 h-8") %>
+              </div>
+              <div class="stat-title">Snapshots</div>
+              <div class="stat-value text-accent"><%= @conversations.joins(:context_snapshots).count('DISTINCT context_snapshots.id') %></div>
+              <div class="stat-desc">Context compressions</div>
+            </div>
+
+            <div class="stat">
+              <div class="stat-figure text-info">
+                <%= iconoir("clock", class: "w-8 h-8") %>
+              </div>
+              <div class="stat-title">Last Active</div>
+              <div class="stat-value text-sm"><%= time_ago_in_words(@conversations.maximum(:updated_at)) %></div>
+              <div class="stat-desc">Most recent activity</div>
+            </div>
+          </div>
+
           <div class="flex items-center justify-between mb-6">
             <div>
               <h2 class="text-xl font-semibold text-base-content">Your Conversations</h2>
               <p class="text-sm text-base-content/60 mt-1">Pick up where you left off</p>
-            </div>
-            <div class="badge badge-primary badge-outline">
-              <%= @conversations.count %> chats
             </div>
           </div>
 
@@ -115,9 +139,7 @@
                       <div class="flex items-center gap-3 mt-1.5">
                         <!-- Turn count badge -->
                         <div class="badge badge-ghost badge-sm gap-1">
-                          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                          </svg>
+                          <%= iconoir("chat-bubble", class: "w-3 h-3") %>
                           <%= conversation.turn_count %> turns
                         </div>
 
@@ -130,9 +152,7 @@
                         <% elsif conversation.director_interval > 0 %>
                           <!-- Director enabled indicator -->
                           <div class="badge badge-outline badge-sm gap-1 opacity-60">
-                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                            </svg>
+                            <%= iconoir("light-bulb", class: "w-3 h-3") %>
                             Meta
                           </div>
                         <% end %>
@@ -140,9 +160,7 @@
                     </div>
 
                     <!-- Arrow indicator -->
-                    <svg class="w-5 h-5 text-base-content/30 flex-shrink-0 group-hover:text-primary transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                    </svg>
+                    <%= iconoir("nav-arrow-right", class: "w-5 h-5 text-base-content/30 flex-shrink-0 group-hover:text-primary transition-colors") %>
                   </div>
                 </div>
               <% end %>
@@ -157,9 +175,7 @@
             <div class="empty-state-illustration mb-8">
               <div class="mascot inline-block">
                 <div class="mascot-icon w-24 h-24 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-material-3 glow-soft">
-                  <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
+                  <%= iconoir("light-bulb", class: "w-14 h-14 text-white") %>
                 </div>
                 <!-- Sparkle decorations -->
                 <span class="sparkle" style="top: -8px; right: -8px;"></span>
@@ -179,9 +195,7 @@
             <!-- CTA Button -->
             <%= link_to new_conversation_path,
                 class: "btn btn-primary btn-lg gap-3 shadow-material-2 ripple hover-lift" do %>
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-              </svg>
+              <%= iconoir("plus", class: "w-5 h-5") %>
               Start Your First Chat
             <% end %>
 
@@ -190,9 +204,7 @@
               <div class="card bg-base-100 shadow-material-1 card-gradient">
                 <div class="card-body p-4 items-center text-center">
                   <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-2">
-                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                    </svg>
+                    <%= iconoir("chat-bubble", class: "w-5 h-5 text-primary") %>
                   </div>
                   <h3 class="font-medium text-sm text-base-content">Rich Dialogue</h3>
                   <p class="text-xs text-base-content/60">Deep, contextual conversations</p>
@@ -202,9 +214,7 @@
               <div class="card bg-base-100 shadow-material-1 card-gradient">
                 <div class="card-body p-4 items-center text-center">
                   <div class="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center mb-2">
-                    <svg class="w-5 h-5 text-warning" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                    </svg>
+                    <%= iconoir("light-bulb", class: "w-5 h-5 text-warning") %>
                   </div>
                   <h3 class="font-medium text-sm text-base-content">Meta-cognition</h3>
                   <p class="text-xs text-base-content/60">Director compresses context</p>
@@ -214,9 +224,7 @@
               <div class="card bg-base-100 shadow-material-1 card-gradient">
                 <div class="card-body p-4 items-center text-center">
                   <div class="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center mb-2">
-                    <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
+                    <%= iconoir("flash", class: "w-5 h-5 text-secondary") %>
                   </div>
                   <h3 class="font-medium text-sm text-base-content">Fast & Smart</h3>
                   <p class="text-xs text-base-content/60">Streaming responses</p>

@@ -48,6 +48,13 @@ class Conversation < ApplicationRecord
   def system_prompt_with_default = system_prompt.presence || DEFAULT_SYSTEM_PROMPT
   def sampling_params = read_setting('sampling', {})
   def parallel_models_preset = read_setting('parallel_models_preset', 'qualitative_quantitative')
+  def parallel_custom_models = read_setting('parallel_custom_models', [])
+  def parallel_model_prompts = read_setting('parallel_model_prompts', {})
+
+  # Get system prompt for a specific model (for parallel chat with per-model overrides)
+  def system_prompt_for_model(model_id)
+    parallel_model_prompts[model_id].presence || system_prompt_with_default
+  end
 
   # Conversation type predicates
   def director_chat? = conversation_type == 'director'

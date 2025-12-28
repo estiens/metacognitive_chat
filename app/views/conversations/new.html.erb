@@ -16,18 +16,14 @@
           <button class="btn btn-ghost btn-sm btn-circle lg:hidden material-transition bounce-click"
                   data-action="click->sidebar#open"
                   aria-label="Open menu">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
+            <%= iconoir("menu", class: "w-5 h-5") %>
           </button>
 
           <!-- Desktop sidebar toggle -->
           <button class="btn btn-ghost btn-sm btn-circle hidden lg:flex material-transition bounce-click"
                   data-action="click->sidebar#toggle"
                   aria-label="Toggle sidebar">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h8m-8 6h16" />
-            </svg>
+            <%= iconoir("menu", class: "w-5 h-5") %>
           </button>
 
           <div>
@@ -43,12 +39,8 @@
             <button onclick="toggleTheme()"
                     class="btn btn-ghost btn-sm btn-circle material-transition bounce-click"
                     aria-label="Toggle theme">
-              <svg class="w-4 h-4 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
-                <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd" />
-              </svg>
-              <svg class="w-4 h-4 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
-              </svg>
+              <%= iconoir("sun-light", class: "w-4 h-4 hidden dark:block") %>
+              <%= iconoir("half-moon", class: "w-4 h-4 block dark:hidden") %>
             </button>
           </div>
         </div>
@@ -69,18 +61,18 @@
                 </label>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <!-- Director Chat Card -->
-                  <label class="cursor-pointer">
+                  <label class="cursor-pointer"
+                         data-action="click->chat-type#select"
+                         data-chat-type-value-param="director">
                     <%= f.radio_button :conversation_type, 'director',
-                        class: 'hidden peer',
-                        checked: true,
-                        data: { action: 'chat-type#toggle' } %>
-                    <div class="card bg-base-200 h-full transition-all peer-checked:ring-2 peer-checked:ring-primary peer-checked:bg-primary/10 hover:bg-base-300">
+                        class: 'hidden',
+                        checked: true %>
+                    <div class="card ring-2 ring-primary bg-primary/10 h-full transition-all hover:bg-base-300"
+                         data-chat-type-target="directorCard">
                       <div class="card-body p-4">
                         <div class="flex items-start gap-3">
                           <div class="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                            </svg>
+                            <%= iconoir("light-bulb", class: "w-5 h-5 text-primary") %>
                           </div>
                           <div>
                             <h3 class="font-semibold text-base-content">Director Chat</h3>
@@ -92,17 +84,17 @@
                   </label>
 
                   <!-- Parallel Chat Card -->
-                  <label class="cursor-pointer">
+                  <label class="cursor-pointer"
+                         data-action="click->chat-type#select"
+                         data-chat-type-value-param="parallel">
                     <%= f.radio_button :conversation_type, 'parallel',
-                        class: 'hidden peer',
-                        data: { action: 'chat-type#toggle' } %>
-                    <div class="card bg-base-200 h-full transition-all peer-checked:ring-2 peer-checked:ring-secondary peer-checked:bg-secondary/10 hover:bg-base-300">
+                        class: 'hidden' %>
+                    <div class="card bg-base-200 h-full transition-all hover:bg-base-300"
+                         data-chat-type-target="parallelCard">
                       <div class="card-body p-4">
                         <div class="flex items-start gap-3">
                           <div class="w-10 h-10 rounded-lg bg-secondary/20 flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
-                            </svg>
+                            <%= iconoir("view-columns-3", class: "w-5 h-5 text-secondary") %>
                           </div>
                           <div>
                             <h3 class="font-semibold text-base-content">Parallel Chat</h3>
@@ -125,9 +117,7 @@
                 <% end %>
                 <div class="relative">
                   <span class="absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                    </svg>
+                    <%= iconoir("chat-bubble", class: "w-5 h-5") %>
                   </span>
                   <%= f.text_field :title,
                       class: "input input-bordered w-full pl-11 focus:input-primary input-glow material-transition",
@@ -193,9 +183,7 @@
                 <div class="collapse collapse-arrow bg-base-200 rounded-lg hover-lift">
                   <input type="checkbox" class="peer" />
                   <div class="collapse-title text-sm font-medium flex items-center gap-2 py-3">
-                    <svg class="w-4 h-4 text-warning animate-float" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                    </svg>
+                    <%= iconoir("light-bulb", class: "w-4 h-4 text-warning animate-float") %>
                     Meta-cognitive Settings
                   </div>
                   <div class="collapse-content px-4 space-y-4">
@@ -240,7 +228,8 @@
               </div>
 
               <!-- Parallel Chat Options -->
-              <div data-chat-type-target="parallelOptions" class="hidden space-y-4">
+              <div data-chat-type-target="parallelOptions" class="hidden space-y-4"
+                   data-controller="parallel-models">
                 <div class="form-control">
                   <label class="label">
                     <span class="label-text font-medium">Model Combination</span>
@@ -250,21 +239,61 @@
                         [
                           ['Qualitative vs Quantitative', 'qualitative_quantitative'],
                           ['Multi-Provider (Claude + GPT + Gemini)', 'multi_provider'],
-                          ['Fast vs Thorough', 'fast_thorough']
+                          ['Fast vs Thorough', 'fast_thorough'],
+                          ['Custom Selection', 'custom']
                         ],
                         current_user.preferences&.dig('parallel_models_preset') || 'qualitative_quantitative'
                       ),
                       {},
-                      class: "select select-bordered w-full focus:select-secondary" %>
+                      class: "select select-bordered w-full focus:select-secondary",
+                      data: { action: "change->parallel-models#presetChanged", parallel_models_target: "presetSelect" } %>
                   <label class="label">
                     <span class="label-text-alt text-base-content/50">Choose which models will respond to your messages</span>
                   </label>
                 </div>
 
+                <!-- Custom Model Selection (hidden by default) -->
+                <div data-parallel-models-target="customSection" class="hidden space-y-3 p-4 bg-base-200 rounded-lg">
+                  <label class="label py-0">
+                    <span class="label-text font-medium">Select Models (2-4)</span>
+                  </label>
+
+                  <% 4.times do |i| %>
+                    <div class="form-control">
+                      <label class="label py-1">
+                        <span class="label-text text-xs">Model <%= i + 1 %><%= ' (required)' if i < 2 %></span>
+                      </label>
+                      <%= select_tag "conversation[parallel_custom_models][#{i}][id]",
+                          options_for_select(
+                            [['-- Select Model --', '']] +
+                            ModelsConfig.actor_models.map { |m| [m['name'], m['id']] }
+                          ),
+                          class: "select select-bordered select-sm w-full",
+                          data: { parallel_models_target: "modelSelect", action: "change->parallel-models#modelChanged" } %>
+                    </div>
+                  <% end %>
+                </div>
+
+                <!-- Per-Model Prompt Overrides (Collapsible) -->
+                <div class="collapse collapse-arrow bg-base-200 rounded-lg">
+                  <input type="checkbox" />
+                  <div class="collapse-title text-sm font-medium flex items-center gap-2 py-3">
+                    <%= iconoir("edit-pencil", class: "w-4 h-4 text-info") %>
+                    Per-Model Prompt Overrides
+                    <span class="badge badge-ghost badge-xs">Optional</span>
+                  </div>
+                  <div class="collapse-content space-y-3">
+                    <p class="text-xs text-base-content/60 mb-2">
+                      Override the shared system prompt for specific models. Leave blank to use the shared prompt above.
+                    </p>
+                    <div data-parallel-models-target="promptOverrides">
+                      <p class="text-xs text-base-content/50">Select "Custom Selection" above to configure per-model prompts</p>
+                    </div>
+                  </div>
+                </div>
+
                 <div class="alert alert-info">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="stroke-current shrink-0 w-5 h-5">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
+                  <%= iconoir("info-circle", class: "w-5 h-5") %>
                   <span class="text-sm">Parallel chat queries multiple models simultaneously and shows responses side-by-side for comparison.</span>
                 </div>
               </div>
@@ -288,9 +317,7 @@
         <div class="card bg-gradient-to-br from-primary/5 to-secondary/5 mt-6 shadow-material-1">
           <div class="card-body p-4">
             <h3 class="text-sm font-medium text-base-content flex items-center gap-2">
-              <svg class="w-4 h-4 text-primary animate-sparkle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+              <%= iconoir("info-circle", class: "w-4 h-4 text-primary animate-sparkle") %>
               Tips for better conversations
             </h3>
             <ul class="text-xs text-base-content/70 space-y-1 mt-2 ml-6 list-disc">

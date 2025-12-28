@@ -3,8 +3,16 @@
 require 'rails_helper'
 
 RSpec.describe 'Chat Integration with LLM', type: :feature do
-  let(:user) { User.find_or_create_by!(email: 'default@example.com') { |u| u.name = 'Default User' } }
+  let(:user) do
+    create(:user, email: 'default@example.com', name: 'Default User').tap do |u|
+      u.update!(preferences: u.preferences.merge('onboarding_completed' => true))
+    end
+  end
   let(:conversation) { create(:conversation, user: user, title: 'Integration Test') }
+
+  before do
+    login_as user, scope: :user
+  end
 
   describe 'full chat flow with mocked responses' do
     before do

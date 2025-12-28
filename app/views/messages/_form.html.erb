@@ -5,9 +5,7 @@
   <div class="max-w-3xl mx-auto p-3 sm:p-4">
     <% if api_missing %>
       <div class="alert alert-warning text-sm mb-3 shadow-material-1">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-        </svg>
+        <%= iconoir("warning-triangle", class: "w-4 h-4") %>
         <span>API key not configured. Set OPENROUTER_API_KEY in your environment.</span>
       </div>
     <% end %>
@@ -16,21 +14,25 @@
                   method: :post,
                   data: {
                     chat_target: "form",
-                    action: "submit->chat#sendMessage"
+                    action: "submit->chat#sendMessage keydown->chat#handleKeydown"
                   },
                   class: "flex gap-2 sm:gap-3 items-end" do |f| %>
 
-      <%# Text Input - Stimulus controls disabled state via state machine %>
+      <%# Text Input - Auto-expanding textarea %>
       <div class="flex-1 relative group">
-        <%= f.text_field :content,
+        <%= f.text_area :content,
             placeholder: api_missing ? "API key required..." : "Type a message...",
             autocomplete: "off",
-            data: { chat_target: "input" },
-            class: "input input-bordered w-full pr-12 focus:input-primary input-glow material-transition text-sm sm:text-base rounded-2xl",
+            rows: 1,
+            data: {
+              chat_target: "input",
+              action: "input->chat#autoResize"
+            },
+            class: "textarea textarea-bordered w-full pr-16 focus:textarea-primary input-glow material-transition text-sm sm:text-base rounded-2xl resize-none min-h-[2.5rem] max-h-40 py-2 leading-normal overflow-y-auto",
             disabled: api_missing %>
 
         <%# Keyboard hint inside input %>
-        <div class="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex kbd-hint opacity-0 group-focus-within:opacity-100 transition-opacity pointer-events-none">
+        <div class="absolute right-3 bottom-2 hidden sm:flex kbd-hint opacity-0 group-focus-within:opacity-100 transition-opacity pointer-events-none">
           <kbd class="kbd kbd-xs">Enter</kbd>
         </div>
       </div>
@@ -40,9 +42,7 @@
           class: "btn btn-primary btn-circle shadow-material-1 material-transition hover:shadow-material-2 hover:scale-105 ripple flex-shrink-0",
           disabled: api_missing,
           data: { chat_target: "submit" } do %>
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-        </svg>
+        <%= iconoir("send-diagonal", class: "w-5 h-5") %>
       <% end %>
     <% end %>
 

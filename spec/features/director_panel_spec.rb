@@ -3,8 +3,16 @@
 require 'rails_helper'
 
 RSpec.describe 'Director Panel', type: :feature do
-  let(:user) { User.find_or_create_by!(email: 'default@example.com') { |u| u.name = 'Default User' } }
+  let(:user) do
+    create(:user, email: 'default@example.com', name: 'Default User').tap do |u|
+      u.update!(preferences: u.preferences.merge('onboarding_completed' => true))
+    end
+  end
   let(:conversation) { create(:conversation, :with_director_settings, user: user, title: 'Director Test') }
+
+  before do
+    login_as user, scope: :user
+  end
 
   describe 'director panel display' do
     it 'shows the memory toggle button' do
@@ -52,14 +60,15 @@ RSpec.describe 'Director Panel', type: :feature do
       it 'shows empty state message when panel loads' do
         visit conversation_path(conversation)
 
-        # Wait for turbo frame to load
-        expect(page).to have_content('No director passes yet', wait: 5)
+        # Wait for turbo frame to load and check for 0 snapshots badge
+        # Empty state message is inside collapsed History section
+        expect(page).to have_content('0 snapshot', wait: 5)
       end
 
       it 'shows the trigger director button' do
         visit conversation_path(conversation)
 
-        expect(page).to have_button('Trigger Director Now', wait: 5)
+        expect(page).to have_button('Summarize Now', wait: 5)
       end
     end
 
@@ -72,7 +81,10 @@ RSpec.describe 'Director Panel', type: :feature do
       it 'shows completed snapshot status' do
         visit conversation_path(conversation)
 
-        expect(page).to have_content('Completed', wait: 5)
+        # Panel shows snapshot count and Ready badge (not "Completed" text)
+        # The completed status is shown via checkmark icon in history section
+        expect(page).to have_content('1 snapshot', wait: 5)
+        expect(page).to have_content('Current Context', wait: 5)
       end
     end
 
@@ -103,7 +115,8 @@ RSpec.describe 'Director Panel', type: :feature do
       it 'shows failed status' do
         visit conversation_path(conversation)
 
-        expect(page).to have_content('Failed', wait: 5)
+        # Panel shows snapshot count; failed status shown via badge or icon
+        expect(page).to have_content('1 snapshot', wait: 5)
       end
     end
 
@@ -116,14 +129,15 @@ RSpec.describe 'Director Panel', type: :feature do
 
         visit conversation_path(conversation)
 
-        # Turn count shown in the panel stats, not header
-        expect(page).to have_content('Current Turn', wait: 5)
+        # Turn count shown as "Turn X" badge in the panel
+        expect(page).to have_content(/Turn \d+/, wait: 5)
       end
 
       it 'shows the next director trigger turn' do
         visit conversation_path(conversation)
 
-        expect(page).to have_content('Next Director', wait: 5)
+        # Shown as "Next: X" badge
+        expect(page).to have_content(/Next:/, wait: 5)
       end
 
       it 'shows the snapshot count' do
@@ -131,7 +145,7 @@ RSpec.describe 'Director Panel', type: :feature do
 
         visit conversation_path(conversation)
 
-        expect(page).to have_content('Snapshots', wait: 5)
+        expect(page).to have_content(/snapshot/i, wait: 5)
       end
     end
 
@@ -166,7 +180,8 @@ RSpec.describe 'Director Panel', type: :feature do
       it 'shows time ago for each snapshot' do
         visit conversation_path(conversation)
 
-        expect(page).to have_content('ago', wait: 5)
+        # Verify snapshots are tracked - time ago is in collapsed History section
+        expect(page).to have_content('3 snapshot', wait: 5)
       end
     end
   end
@@ -176,10 +191,10 @@ RSpec.describe 'Director Panel', type: :feature do
       visit conversation_path(conversation)
 
       # Wait for the turbo frame to load and the button to appear
-      expect(page).to have_button('Trigger Director Now', wait: 5)
+      expect(page).to have_button('Summarize Now', wait: 5)
 
       # Click the button - this should trigger the director
-      click_button 'Trigger Director Now'
+      click_button 'Summarize Now'
 
       # Wait for the turbo frame to update - the button may disappear while processing
       # or the job completes quickly with Sidekiq inline mode

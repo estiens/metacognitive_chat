@@ -15,15 +15,14 @@ class ParallelChatJob
     @user_message = Message.find(user_message_id)
     @assistant_messages = Message.where(id: assistant_message_ids).index_by(&:id)
 
-    # Build the context for the models
-    context_messages = build_context
-
     # Process each model in parallel using threads
     # Wrap in executor and connection pool to prevent connection exhaustion
     threads = assistant_message_ids.map do |message_id|
       Thread.new do
         Rails.application.executor.wrap do
           ActiveRecord::Base.connection_pool.with_connection do
+            model_id = @assistant_messages[message_id].metadata['model_id']
+            context_messages = build_context_for_model(model_id)
             process_model_response(message_id, context_messages)
           end
         end
@@ -39,16 +38,23 @@ class ParallelChatJob
 
   private
 
-  def build_context
+  def build_context_for_model(model_id)
+    # Get model-specific system prompt (or shared default)
+    system_prompt = @conversation.system_prompt_for_model(model_id)
+
+    messages = [{ role: 'system', content: system_prompt }]
+
     # Get recent messages excluding the placeholder assistant messages
-    @conversation.messages
-      .where.not(id: @assistant_messages.keys)
-      .where(role: %w[user assistant system])
-      .order(:created_at)
-      .last(10)
-      .map do |msg|
-        { role: msg.role, content: msg.content }
-      end
+    messages += @conversation.messages
+                             .where.not(id: @assistant_messages.keys)
+                             .where(role: %w[user assistant])
+                             .order(:created_at)
+                             .last(10)
+                             .map do |msg|
+      { role: msg.role, content: msg.content }
+    end
+
+    messages
   end
 
   def process_model_response(message_id, context_messages)

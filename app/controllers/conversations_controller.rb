@@ -38,7 +38,12 @@ class ConversationsController < ApplicationController
   end
 
   def conversation_params
-    params.fetch(:conversation, {}).permit(:title, :system_prompt, :conversation_type, :steering_prompt, :director_interval, :actor_model, :director_model, :parallel_models_preset)
+    params.fetch(:conversation, {}).permit(
+      :title, :system_prompt, :conversation_type, :steering_prompt,
+      :director_interval, :actor_model, :director_model, :parallel_models_preset,
+      parallel_custom_models: [:id],
+      parallel_model_prompts: {}
+    )
   end
 
   def base_conversation_params
@@ -55,6 +60,23 @@ class ConversationsController < ApplicationController
     settings['actor_model'] = cp[:actor_model] if cp[:actor_model].present?
     settings['director_model'] = cp[:director_model] if cp[:director_model].present?
     settings['parallel_models_preset'] = cp[:parallel_models_preset] if cp[:parallel_models_preset].present?
+
+    # Handle custom models for parallel chat
+    if cp[:parallel_models_preset] == 'custom' && params.dig(:conversation, :parallel_custom_models).present?
+      custom_models = params[:conversation][:parallel_custom_models].values
+                                                                     .reject { |m| m[:id].blank? }
+                                                                     .map do |m|
+        model_config = ModelsConfig.actor_models.find { |am| am['id'] == m[:id] }
+        { 'id' => m[:id], 'label' => model_config&.dig('name') || m[:id].split('/').last.titleize }
+      end
+      settings['parallel_custom_models'] = custom_models if custom_models.length >= 2
+    end
+
+    # Handle per-model prompt overrides
+    if cp[:parallel_model_prompts].present?
+      prompts = cp[:parallel_model_prompts].to_h.reject { |_, v| v.blank? }
+      settings['parallel_model_prompts'] = prompts if prompts.present?
+    end
 
     settings.presence || {}
   end

@@ -75,14 +75,20 @@
       <div class="px-4 py-3 border-b border-base-300 flex-shrink-0 safe-top">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-base-300 flex items-center justify-center">
-              <svg class="w-4 h-4 text-base-content" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
+            <div class="w-8 h-8 rounded-lg <%= @conversation.parallel_chat? ? 'bg-secondary/20' : 'bg-base-300' %> flex items-center justify-center">
+              <% if @conversation.parallel_chat? %>
+                <%= iconoir("view-columns-3", class: "w-4 h-4 text-secondary") %>
+              <% else %>
+                <%= iconoir("database", class: "w-4 h-4 text-base-content") %>
+              <% end %>
             </div>
             <div>
-              <h2 class="font-semibold text-sm text-base-content">Conversation Memory</h2>
-              <p class="text-xs text-base-content/70">Summarizes earlier messages</p>
+              <h2 class="font-semibold text-sm text-base-content">
+                <%= @conversation.parallel_chat? ? 'Model Comparison' : 'Conversation Memory' %>
+              </h2>
+              <p class="text-xs text-base-content/70">
+                <%= @conversation.parallel_chat? ? 'Side-by-side responses' : 'Summarizes earlier messages' %>
+              </p>
             </div>
           </div>
 
@@ -90,9 +96,7 @@
           <button data-action="click->chat#toggleDirectorPanel"
                   class="btn btn-ghost btn-sm btn-circle"
                   aria-label="Close memory panel">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <%= iconoir("xmark", class: "w-5 h-5") %>
           </button>
         </div>
       </div>

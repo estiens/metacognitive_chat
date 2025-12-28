@@ -450,7 +450,34 @@ export default class extends Controller {
     // Submit via fetch with the captured content
     this.submitMessage(content)
 
+    // Reset textarea height after sending
+    this.resetTextareaHeight()
+
     this.scrollToBottom()
+  }
+
+  // Handle keydown for textarea - Enter sends, Shift+Enter adds newline
+  handleKeydown(event) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      this.sendMessage(event)
+    }
+  }
+
+  // Auto-resize textarea as user types
+  autoResize(event) {
+    const textarea = event.target
+    // Reset height to auto to get the correct scrollHeight
+    textarea.style.height = 'auto'
+    // Set to scrollHeight to expand, respecting max-height from CSS
+    textarea.style.height = `${textarea.scrollHeight}px`
+  }
+
+  // Reset textarea height after sending
+  resetTextareaHeight() {
+    if (this.hasInputTarget) {
+      this.inputTarget.style.height = 'auto'
+    }
   }
 
   // Optimistically render user message before server response

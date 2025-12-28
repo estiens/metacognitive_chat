@@ -1,0 +1,91 @@
+<div class="p-4 space-y-4">
+  <%# Model Status Cards %>
+  <div class="space-y-2">
+    <h3 class="text-sm font-medium text-base-content flex items-center gap-2">
+      <%= iconoir("view-columns-3", class: "w-4 h-4 text-secondary") %>
+      Model Status
+    </h3>
+
+    <% models = ParallelConversationService.new(conversation).models_for_preset %>
+    <% models.each do |model| %>
+      <% last_message = conversation.messages.where("metadata->>'model_id' = ?", model[:id].to_s).order(created_at: :desc).first %>
+      <div class="card bg-base-200 p-3">
+        <div class="flex items-center justify-between">
+          <span class="font-medium text-sm truncate"><%= model[:label] %></span>
+          <% if last_message %>
+            <% status = last_message.metadata&.dig('status') || 'idle' %>
+            <span class="badge badge-xs <%= status_badge_class(status) %>">
+              <%= status.titleize %>
+            </span>
+          <% else %>
+            <span class="badge badge-xs badge-ghost">Ready</span>
+          <% end %>
+        </div>
+        <div class="text-[10px] text-base-content/50 mt-1 truncate">
+          <%= model[:id] %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <%# System Prompt (Editable) %>
+  <div class="collapse collapse-arrow bg-base-200 rounded-lg" data-controller="settings">
+    <input type="checkbox" checked="checked" />
+    <div class="collapse-title text-sm font-medium flex items-center gap-2 py-2 min-h-0">
+      <%= iconoir("page", class: "w-4 h-4 text-info") %>
+      System Prompt
+    </div>
+    <div class="collapse-content">
+      <form action="<%= update_settings_conversation_context_path(conversation) %>"
+            method="post"
+            data-settings-target="form">
+        <input type="hidden" name="_method" value="patch" />
+        <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>" />
+
+        <textarea name="system_prompt"
+                  class="textarea textarea-bordered textarea-sm w-full"
+                  rows="3"
+                  placeholder="<%= Conversation::DEFAULT_SYSTEM_PROMPT.strip.truncate(80) %>"
+                  data-action="blur->settings#save"><%= conversation.system_prompt %></textarea>
+      </form>
+    </div>
+  </div>
+
+  <%# Temperature Setting %>
+  <div class="collapse collapse-arrow bg-base-200 rounded-lg" data-controller="settings">
+    <input type="checkbox" />
+    <div class="collapse-title text-sm font-medium flex items-center gap-2 py-2 min-h-0">
+      <%= iconoir("sun-light", class: "w-4 h-4 text-warning") %>
+      Temperature
+      <span class="ml-auto text-xs font-normal text-base-content/60">
+        <%= conversation.sampling_params['temperature'] || ModelsConfig.default_temperature %>
+      </span>
+    </div>
+    <div class="collapse-content">
+      <form action="<%= update_settings_conversation_context_path(conversation) %>"
+            method="post"
+            data-settings-target="form">
+        <input type="hidden" name="_method" value="patch" />
+        <input type="hidden" name="authenticity_token" value="<%= form_authenticity_token %>" />
+
+        <input type="range"
+               name="settings[sampling][temperature]"
+               min="0" max="1.5" step="0.1"
+               value="<%= conversation.sampling_params['temperature'] || ModelsConfig.default_temperature %>"
+               class="range range-xs range-secondary w-full"
+               data-action="input->settings#updateTemperature change->settings#save"
+               data-settings-target="tempSlider" />
+        <div class="w-full flex justify-between text-[10px] px-1 text-base-content/50 mt-1">
+          <span>Precise</span>
+          <span>Balanced</span>
+          <span>Creative</span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <%# Info %>
+  <div class="text-xs text-base-content/50 text-center pt-2 border-t border-base-300">
+    Comparing <%= models.count %> models side-by-side
+  </div>
+</div>

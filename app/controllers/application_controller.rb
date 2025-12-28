@@ -5,10 +5,10 @@ class ApplicationController < ActionController::Base
 
   layout 'application'
 
-  before_action :authenticate_user!
+  before_action :authenticate_user!, unless: :api_controller?
   before_action :configure_permitted_parameters, if: :devise_controller?
-  before_action :check_onboarding
-  before_action :load_conversations_for_sidebar
+  before_action :check_onboarding, unless: :api_controller?
+  before_action :load_conversations_for_sidebar, unless: :api_controller?
 
   protected
 
@@ -19,6 +19,11 @@ class ApplicationController < ActionController::Base
   end
 
   private
+
+  # Check if this is an API controller
+  def api_controller?
+    self.class.module_parent == Api::V1
+  end
 
   # Redirect new users to onboarding
   def check_onboarding

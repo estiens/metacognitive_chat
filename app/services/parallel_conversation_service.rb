@@ -39,7 +39,20 @@ class ParallelConversationService
 
   def models_for_preset(preset_key = nil)
     preset_key ||= conversation.parallel_models_preset
+
+    # Handle custom model selection
+    if preset_key.to_s == 'custom'
+      custom_models = conversation.parallel_custom_models
+      return custom_models.map(&:symbolize_keys) if custom_models.present?
+      # Fallback to default if no custom models configured
+      preset_key = 'qualitative_quantitative'
+    end
+
     PRESETS.dig(preset_key.to_sym, :models) || PRESETS[:qualitative_quantitative][:models]
+  end
+
+  def system_prompt_for_model(model_id)
+    conversation.system_prompt_for_model(model_id)
   end
 
   def process_message(content)

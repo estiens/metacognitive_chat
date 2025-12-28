@@ -13,6 +13,14 @@ class ContextSnapshot < ApplicationRecord
   alias_attribute :content, :compressed_context
   alias_attribute :metadata, :key_points
 
+  # Return the turn number when this snapshot was created
+  # Stored in metadata as 'turn_number', or nil if not tracked
+  def turn_number
+    return nil unless key_points.is_a?(Hash)
+
+    key_points['turn_number']
+  end
+
   # The content contains:
   # - Compressed history from director
   # - Any steering notes

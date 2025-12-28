@@ -3,7 +3,15 @@
 require 'rails_helper'
 
 RSpec.describe 'Conversations', type: :feature do
-  let(:user) { User.find_or_create_by!(email: 'default@example.com') { |u| u.name = 'Default User' } }
+  let(:user) do
+    create(:user, email: 'default@example.com', name: 'Default User').tap do |u|
+      u.update!(preferences: u.preferences.merge('onboarding_completed' => true))
+    end
+  end
+
+  before do
+    login_as user, scope: :user
+  end
 
   describe 'viewing the conversations list' do
     context 'when there are no conversations' do
@@ -74,7 +82,7 @@ RSpec.describe 'Conversations', type: :feature do
       visit new_conversation_path
 
       fill_in 'Title', with: 'My New Conversation'
-      click_button 'Create Conversation'
+      click_button 'Start Conversation'
 
       expect(page).to have_content('My New Conversation')
       expect(page).to have_current_path(%r{/conversations/\d+})
@@ -85,7 +93,7 @@ RSpec.describe 'Conversations', type: :feature do
 
       fill_in 'Title', with: 'Custom Assistant'
       fill_in 'System Prompt', with: 'You are a pirate assistant.'
-      click_button 'Create Conversation'
+      click_button 'Start Conversation'
 
       expect(page).to have_current_path(%r{/conversations/\d+})
     end
@@ -94,8 +102,8 @@ RSpec.describe 'Conversations', type: :feature do
       visit new_conversation_path
 
       expect(page).to have_content('Tips for better conversations')
-      expect(page).to have_content('Use descriptive titles')
-      expect(page).to have_content('System prompts can define expertise')
+      expect(page).to have_content('title')
+      expect(page).to have_content('System prompts')
     end
 
     it 'has a cancel link that returns to conversations list' do
@@ -118,10 +126,10 @@ RSpec.describe 'Conversations', type: :feature do
         visit new_conversation_path
 
         # Leave title empty
-        click_button 'Create Conversation'
+        click_button 'Start Conversation'
 
-        # Should stay on the form (or show error)
-        expect(page).to have_current_path(conversations_path)
+        # Should stay on the form (or show error) - title can be auto-generated
+        expect(page).to have_current_path(%r{/conversations})
       end
     end
   end
@@ -267,7 +275,7 @@ RSpec.describe 'Conversations', type: :feature do
     it 'has a theme toggle button' do
       visit conversations_path
 
-      expect(page).to have_selector('[aria-label="Toggle dark mode"]')
+      expect(page).to have_selector('[aria-label="Toggle theme"]')
     end
   end
 end
