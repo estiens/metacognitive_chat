@@ -12,7 +12,7 @@ class SettingsController < ApplicationController
       redirect_to settings_path, notice: 'Settings updated successfully'
     else
       flash.now[:alert] = @user.errors.full_messages.join(', ')
-      render :show, status: :unprocessable_entity
+      render :show, status: :unprocessable_content
     end
   end
 

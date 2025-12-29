@@ -24,7 +24,7 @@ module Api
         if @conversation.save
           render json: conversation_json(@conversation), status: :created
         else
-          render json: { errors: @conversation.errors }, status: :unprocessable_entity
+          render json: { errors: @conversation.errors }, status: :unprocessable_content
         end
       end
 
@@ -33,7 +33,7 @@ module Api
         if @conversation.update(conversation_params)
           render json: conversation_json(@conversation)
         else
-          render json: { errors: @conversation.errors }, status: :unprocessable_entity
+          render json: { errors: @conversation.errors }, status: :unprocessable_content
         end
       end
 

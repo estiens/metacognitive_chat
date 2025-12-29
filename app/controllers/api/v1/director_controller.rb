@@ -38,7 +38,7 @@ module Api
         if director.update(director_params)
           render json: director
         else
-          render json: { errors: director.errors }, status: :unprocessable_entity
+          render json: { errors: director.errors }, status: :unprocessable_content
         end
       end
 

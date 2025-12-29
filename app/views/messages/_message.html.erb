@@ -40,6 +40,9 @@
             <% if message.token_count.present? %>
               <span class="opacity-60"><%= message.token_count %> tok</span>
             <% end %>
+            <% if message.metadata&.dig('response_time_ms') %>
+              <span class="opacity-60"><%= (message.metadata['response_time_ms'] / 1000.0).round(1) %>s</span>
+            <% end %>
           </div>
         </div>
       </div>
@@ -93,7 +96,13 @@
       <%# Footer with timestamp and metadata %>
       <div class="chat-footer text-[10px] text-base-content/50 mt-0.5 flex items-center gap-2 flex-wrap">
         <time><%= message.created_at.strftime("%H:%M") %></time>
-        <% unless is_user %>
+        <% if is_user %>
+          <%# User message: show token count %>
+          <% if message.token_count %>
+            <span class="opacity-60"><%= message.token_count %> tok</span>
+          <% end %>
+        <% else %>
+          <%# Assistant message: show model, tokens, and response time %>
           <% if message.metadata.present? %>
             <% model_id = message.metadata['model_id'] %>
             <% response_time = message.metadata['response_time_ms'] %>

@@ -28,7 +28,7 @@ class ConversationsController < ApplicationController
     @conversation = current_user.conversations.new(base_conversation_params)
     @conversation.settings = build_settings
     flash.now[:alert] = e.record.errors.full_messages.join(', ')
-    render :new, status: :unprocessable_entity
+    render :new, status: :unprocessable_content
   end
 
   private

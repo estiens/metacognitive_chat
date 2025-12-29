@@ -16,7 +16,7 @@
 #   if result.success?
 #     render json: result.value
 #   else
-#     render json: { error: result.error }, status: :unprocessable_entity
+#     render json: { error: result.error }, status: :unprocessable_content
 #   end
 #
 class ServiceResult

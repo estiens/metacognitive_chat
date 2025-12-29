@@ -22,7 +22,7 @@ module Api
 
       def unprocessable_entity(exception)
         render json: { error: 'Validation failed', messages: exception.record.errors.full_messages },
-               status: :unprocessable_entity
+               status: :unprocessable_content
       end
 
       def bad_request(exception)

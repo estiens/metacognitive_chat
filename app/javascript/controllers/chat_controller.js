@@ -136,6 +136,9 @@ export default class extends Controller {
       case "director_failed":
         this.handleDirectorFailed(data.message)
         break
+      case "title_updated":
+        this.handleTitleUpdated(data.title)
+        break
       case "error":
         this.transition(ChatState.ERROR)
         this.showError(data.message, data.error_code)
@@ -330,6 +333,25 @@ export default class extends Controller {
     this.transition(ChatState.IDLE)
     this.showError(message || "Failed to update memory")
     this.refreshDirectorPanel()
+  }
+
+  // Title update handler
+  handleTitleUpdated(newTitle) {
+    if (!newTitle) return
+
+    // Update the chat header title
+    const headerTitle = document.querySelector('header h1')
+    if (headerTitle) {
+      headerTitle.textContent = newTitle
+    }
+
+    // Update the sidebar conversation link
+    const sidebarLink = document.querySelector(`[data-conversation-id="${this.conversationIdValue}"] p.text-sm`)
+    if (sidebarLink) {
+      sidebarLink.textContent = newTitle
+    }
+
+    console.log('[ChatController] Title updated to:', newTitle)
   }
 
   // Status display methods

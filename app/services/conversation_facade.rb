@@ -62,9 +62,31 @@ class ConversationFacade
 
   def trigger_director
     start_time = Time.current
-    result = DirectorService.new(conversation).process
-    track_usage(result, start_time, operation: :director)
-    result
+    director_result = DirectorService.new(conversation).process
+
+    # DirectorService now returns { content:, metadata: }
+    # Handle both new hash format and legacy string format
+    if director_result.is_a?(Hash)
+      result = {
+        content: director_result[:content],
+        usage: {
+          prompt_tokens: director_result[:metadata][:prompt_tokens],
+          completion_tokens: director_result[:metadata][:completion_tokens],
+          total_tokens: director_result[:metadata][:total_tokens]
+        },
+        primitive: 'director',
+        assistant_message: {
+          metadata: { 'model_id' => director_result[:metadata][:model_id] }
+        }
+      }
+
+      track_usage(result, start_time, operation: :director)
+      director_result[:content] # Return just the content
+    else
+      # Legacy string format (for backward compatibility/tests)
+      track_usage({ content: director_result, primitive: 'director' }, start_time, operation: :director)
+      director_result
+    end
   end
 
   # --- Adjuncts ---

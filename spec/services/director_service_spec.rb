@@ -14,10 +14,11 @@ RSpec.describe DirectorService do
 
   describe '#run' do
     context 'when there are no messages' do
-      it 'returns nil' do
+      it 'returns hash with nil content and empty metadata' do
         allow(conversation).to receive(:messages_for_director).and_return([])
 
-        expect(service.run).to be_nil
+        result = service.run
+        expect(result).to eq({ content: nil, metadata: {} })
       end
     end
 
@@ -33,8 +34,15 @@ RSpec.describe DirectorService do
         allow(conversation).to receive(:messages_for_director).and_return(messages)
       end
 
-      it 'returns a context preamble containing Conversation Context header' do
-        response = double(content: 'You have been discussing Ruby programming.')
+      it 'returns a hash with content and metadata' do
+        response = double(
+          content: 'You have been discussing Ruby programming.',
+          usage: {
+            prompt_tokens: 100,
+            completion_tokens: 50,
+            total_tokens: 150
+          }
+        )
 
         # Create a client mock with flexible argument handling
         client_double = double('OpenRouter::Client')
@@ -43,8 +51,15 @@ RSpec.describe DirectorService do
 
         result = service.run
 
-        expect(result).to include('Conversation Context')
-        expect(result).to include('discussing Ruby')
+        expect(result).to be_a(Hash)
+        expect(result[:content]).to include('Conversation Context')
+        expect(result[:content]).to include('discussing Ruby')
+        expect(result[:metadata]).to include(
+          completion_tokens: 50,
+          prompt_tokens: 100,
+          total_tokens: 150
+        )
+        expect(result[:metadata][:response_time_ms]).to be_a(Integer)
       end
     end
   end

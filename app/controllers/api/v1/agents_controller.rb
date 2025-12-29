@@ -24,7 +24,7 @@ module Api
         if @agent.save
           render json: @agent, status: :created
         else
-          render json: { errors: @agent.errors }, status: :unprocessable_entity
+          render json: { errors: @agent.errors }, status: :unprocessable_content
         end
       end
 
@@ -33,7 +33,7 @@ module Api
         if @agent.update(agent_params)
           render json: @agent
         else
-          render json: { errors: @agent.errors }, status: :unprocessable_entity
+          render json: { errors: @agent.errors }, status: :unprocessable_content
         end
       end
 

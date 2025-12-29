@@ -37,7 +37,8 @@ class DirectorService
     @conversation = conversation
   end
 
-  # Run the director pass and return the context preamble
+  # Run the director pass and return the context preamble with metadata
+  # @return [Hash] { content:, metadata: { tokens:, response_time_ms:, ... } }
   def run
     process_internal
   end
@@ -50,19 +51,31 @@ class DirectorService
   def process_internal
     messages_to_compress = conversation.messages_for_director
 
-    return nil if messages_to_compress.empty?
+    return { content: nil, metadata: {} } if messages_to_compress.empty?
 
     # Build the prompt for the director
     prompt = build_prompt(messages_to_compress)
 
-    # Call the LLM
-    content = llm_client.complete(
+    # Call the LLM and capture response metadata
+    start_time = Time.current
+    response = llm_client.complete_raw(
       [{ role: 'user', content: prompt }],
       max_tokens: 1500,
       temperature: 0.3
     )
+    response_time_ms = ((Time.current - start_time) * 1000).round
 
-    build_context_preamble(content)
+    # Extract content and metadata
+    content = build_context_preamble(response.content)
+    metadata = {
+      completion_tokens: response.usage&.dig(:completion_tokens),
+      prompt_tokens: response.usage&.dig(:prompt_tokens),
+      total_tokens: response.usage&.dig(:total_tokens),
+      response_time_ms: response_time_ms,
+      model_id: conversation.director_model
+    }
+
+    { content: content, metadata: metadata }
   end
 
   def llm_client

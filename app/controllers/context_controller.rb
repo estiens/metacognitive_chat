@@ -65,7 +65,7 @@ class ContextController < ApplicationController
 
     respond_to do |format|
       if errors.any?
-        format.html { render plain: errors.join(', '), status: :unprocessable_entity }
+        format.html { render plain: errors.join(', '), status: :unprocessable_content }
       else
         format.html { render_panel(triggered: false) }
       end

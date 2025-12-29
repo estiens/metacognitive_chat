@@ -33,17 +33,23 @@ class DirectorJob
       # Update heartbeat before potentially long operation
       snapshot.touch_heartbeat!
 
-      context_preamble = director.run
+      result = director.run
 
       # Final heartbeat
       snapshot.touch_heartbeat!
 
-      if context_preamble.present?
+      if result[:content].present?
         snapshot.mark_completed!(
-          context_preamble,
+          result[:content],
           {
             messages_compressed: conversation.messages_for_director.count,
-            completed_at: Time.current.iso8601
+            completed_at: Time.current.iso8601,
+            turn_number: conversation.turn_count,
+            completion_tokens: result[:metadata][:completion_tokens],
+            prompt_tokens: result[:metadata][:prompt_tokens],
+            total_tokens: result[:metadata][:total_tokens],
+            response_time_ms: result[:metadata][:response_time_ms],
+            model_id: result[:metadata][:model_id]
           }
         )
 

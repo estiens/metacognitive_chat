@@ -20,7 +20,7 @@ class OnboardingController < ApplicationController
       redirect_to root_path, notice: 'Welcome to MetaCog! Your preferences have been saved.'
     else
       flash.now[:alert] = 'There was an error saving your preferences.'
-      render :show, status: :unprocessable_entity
+      render :show, status: :unprocessable_content
     end
   end
 
